@@ -1,0 +1,57 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build output
+dist
+dist-ssr
+build
+*.local
+
+# Environment — never commit real values
+.env
+.env.*
+!.env.example
+
+# Caches
+.vite
+.cache
+.eslintcache
+.tmp
+*.tsbuildinfo
+
+# Test / coverage
+coverage
+.nyc_output
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Deploy platforms
+.vercel
+.netlify
+.firebase
+firebase-debug.log*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS / OneDrive
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
