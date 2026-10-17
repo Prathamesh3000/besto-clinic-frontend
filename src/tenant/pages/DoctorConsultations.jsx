@@ -301,26 +301,11 @@ export default function DoctorConsultations() {
           return (
             <div className="min-w-0">
               <p className="text-sm text-neutral-700 line-clamp-1">{text || <span className="text-neutral-400">—</span>}</p>
-              <div className="flex flex-wrap items-center gap-1 mt-1">
-                {/* Which course this visit belongs to. Without it a day's list
-                    cannot distinguish a one-off from the third of four sittings. */}
-                {row.plan && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-primary-50 text-primary-700 px-1.5 py-0.5 rounded">
-                    {row.plan.title}
-                    {row.sittingNumber ? ` · sitting ${row.sittingNumber} of ${row.plan.totalSittings}` : ''}
-                  </span>
-                )}
-                {row.patientAttended === false && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">
-                    Did not attend
-                  </span>
-                )}
-                {hasPrescription && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded">
-                    <FileText className="w-2.5 h-2.5" /> Rx
-                  </span>
-                )}
-              </div>
+              {hasPrescription && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded mt-1">
+                  <FileText className="w-2.5 h-2.5" /> Rx
+                </span>
+              )}
             </div>
           );
         },

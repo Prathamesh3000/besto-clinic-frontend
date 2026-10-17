@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { createPortal } from 'react-dom';
-import { ArrowLeft, Search, Download, ChevronLeft, ChevronRight, Users, FileText, ChevronDown, Eye, X } from 'lucide-react';
-import { getJob, listJobApplications, downloadApplicantResume, fetchApplicantResume, saveBlob } from '../api';
+import { ArrowLeft, Search, Download, ChevronLeft, ChevronRight, Users, FileText, ChevronDown } from 'lucide-react';
+import { getJob, listJobApplications, downloadApplicantResume } from '../api';
 
 function formatDate(d) {
   return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -19,28 +18,8 @@ export default function ApplicantsTable() {
   const [expandedCover, setExpandedCover] = useState(null);
   const [resumeBusyId, setResumeBusyId] = useState(null);
   const [resumeError, setResumeError] = useState('');
-  /** Which row's resume menu is open, and where to draw it */
-  const [resumeMenu, setResumeMenu] = useState(null);
-  /** In-app PDF preview: { url, fileName } — url is an object URL we must revoke */
-  const [preview, setPreview] = useState(null);
-
-  const openResumeMenu = (app, el) => {
-    if (resumeMenu?.appId === app._id) {
-      setResumeMenu(null);
-      return;
-    }
-    const rect = el.getBoundingClientRect();
-    const menuH = 2 * 40 + 8; // two items + padding
-    const openUpward = window.innerHeight - rect.bottom < menuH;
-    setResumeMenu({
-      appId: app._id,
-      top: openUpward ? rect.top - menuH : rect.bottom + 4,
-      left: rect.left,
-    });
-  };
 
   const handleResumeDownload = async (app) => {
-    setResumeMenu(null);
     setResumeBusyId(app._id);
     setResumeError('');
     try {
@@ -51,47 +30,6 @@ export default function ApplicantsTable() {
       setResumeBusyId(null);
     }
   };
-
-  const handleResumeView = async (app) => {
-    setResumeMenu(null);
-    setResumeBusyId(app._id);
-    setResumeError('');
-    try {
-      const blob = await fetchApplicantResume(app._id);
-      const fileName = app.resume?.fileName || `resume-${app._id}.pdf`;
-      // Resumes may be PDF, DOC or DOCX — only PDFs render in a browser frame,
-      // so a Word file falls back to a download rather than a blank preview.
-      const isPdf = blob.type.includes('pdf') || /\.pdf$/i.test(fileName);
-      if (!isPdf) {
-        saveBlob(blob, fileName);
-        setResumeError('Word documents can\'t be previewed in the browser — the file was downloaded instead.');
-        return;
-      }
-      setPreview({ url: URL.createObjectURL(blob), fileName });
-    } catch (err) {
-      setResumeError(err.message || 'Could not open this resume.');
-    } finally {
-      setResumeBusyId(null);
-    }
-  };
-
-  const closePreview = useCallback(() => {
-    setPreview((prev) => {
-      if (prev) URL.revokeObjectURL(prev.url);
-      return null;
-    });
-  }, []);
-
-  // Esc closes the preview; also release the object URL if we unmount with it open.
-  useEffect(() => {
-    if (!preview) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') closePreview(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [preview, closePreview]);
-
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
-
   const limit = 20;
 
   useEffect(() => {
@@ -184,13 +122,12 @@ export default function ApplicantsTable() {
                         {app.resume?.fileUrl ? (
                           <button
                             type="button"
-                            onClick={(e) => openResumeMenu(app, e.currentTarget)}
+                            onClick={() => handleResumeDownload(app)}
                             disabled={resumeBusyId === app._id}
-                            className="inline-flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors disabled:opacity-50"
                           >
-                            <FileText className="w-3.5 h-3.5" />
-                            {resumeBusyId === app._id ? 'Opening…' : (app.resume.fileName || 'Resume')}
-                            <ChevronDown className={`w-3 h-3 transition-transform ${resumeMenu?.appId === app._id ? 'rotate-180' : ''}`} />
+                            <Download className="w-3.5 h-3.5" />
+                            {resumeBusyId === app._id ? 'Downloading…' : (app.resume.fileName || 'Resume')}
                           </button>
                         ) : (
                           <span className="text-sm text-neutral-400">—</span>
@@ -253,78 +190,6 @@ export default function ApplicantsTable() {
           </>
         )}
       </div>
-
-      {/* Resume action menu — portalled out of the table's overflow-x container */}
-      {resumeMenu && createPortal(
-        <>
-          <div className="fixed inset-0 z-[60]" onClick={() => setResumeMenu(null)} />
-          <div
-            className="fixed z-[70] w-40 bg-white rounded-xl border border-neutral-200 shadow-lg py-1"
-            style={{ top: resumeMenu.top, left: resumeMenu.left }}
-          >
-            {(() => {
-              const app = apps.find((a) => a._id === resumeMenu.appId);
-              if (!app) return null;
-              return (
-                <>
-                  <button
-                    onClick={() => handleResumeView(app)}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 cursor-pointer"
-                  >
-                    <Eye className="w-4 h-4" /> View
-                  </button>
-                  <button
-                    onClick={() => handleResumeDownload(app)}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" /> Download
-                  </button>
-                </>
-              );
-            })()}
-          </div>
-        </>,
-        document.body,
-      )}
-
-      {/* Resume preview */}
-      {preview && createPortal(
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4"
-          onClick={closePreview}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Resume preview: ${preview.fileName}`}
-        >
-          <div
-            className="bg-white rounded-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-neutral-100">
-              <p className="text-sm font-semibold text-neutral-900 truncate">{preview.fileName}</p>
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Already have the blob — save it straight from the object URL. */}
-                <a
-                  href={preview.url}
-                  download={preview.fileName}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-700 rounded-lg border border-neutral-200 hover:bg-neutral-50 transition-colors"
-                >
-                  <Download className="w-4 h-4" /> Download
-                </a>
-                <button
-                  onClick={closePreview}
-                  aria-label="Close preview"
-                  className="p-1.5 rounded-lg text-neutral-500 hover:bg-neutral-100 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <iframe src={preview.url} title={preview.fileName} className="flex-1 w-full border-0" />
-          </div>
-        </div>,
-        document.body,
-      )}
     </div>
   );
 }

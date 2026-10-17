@@ -4,13 +4,11 @@ import {
   MapPin, ClipboardList, Clock, Pill, HeartPulse, CheckCircle2, XCircle,
   AlertTriangle, Bell, BellOff, Eye, Upload, UserCheck, UserPlus,
 } from 'lucide-react';
-import PatientTreatmentHistory from '../components/PatientTreatmentHistory';
-import { useTenantAuth } from '../TenantAuthContext';
 import {
   Modal, DataTable, EmptyState, Pagination, Spinner, ErrorAlert, ConfirmDialog, TabBar,
 } from '../../platform/components/shared';
 import {
-  listPatients, getPatientStats, createPatient, updatePatient, deletePatient,
+  listPatients, createPatient, updatePatient, deletePatient,
   getPatient, listPrescriptions, getPatientCompliance,
   togglePatientTaskReminder, enablePatientReminders, disablePatientReminders,
   bulkImportPatients,
@@ -95,7 +93,6 @@ function getAvatarColor(name) {
 
 const DETAIL_TABS = [
   { key: 'info', label: 'Info' },
-  { key: 'treatment', label: 'Treatment History' },
   { key: 'prescriptions', label: 'Prescriptions' },
   { key: 'compliance', label: 'Compliance' },
 ];
@@ -138,11 +135,6 @@ export default function PatientManagement() {
 
   // ─── Detail modal state ───────────────────────
   const [detailOpen, setDetailOpen] = useState(false);
-  // Recording treatment is a clinical write, so it follows the same permission
-  // as any other clinical record rather than being inferred from the role.
-  const { hasPermission } = useTenantAuth();
-  const canRecordTreatment = hasPermission('record:create');
-
   const [detailPatient, setDetailPatient] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailTab, setDetailTab] = useState('info');
@@ -165,15 +157,6 @@ export default function PatientManagement() {
   };
 
   // ─── Fetch ────────────────────────────────────
-  // Whole-collection counts for the stat cards, refreshed alongside the list.
-  const [stats, setStats] = useState(null);
-
-  const fetchStats = useCallback(() => {
-    getPatientStats()
-      .then((res) => setStats(res.data))
-      .catch(() => { /* cards fall back to the paginated total */ });
-  }, []);
-
   const fetchPatients = useCallback(() => {
     setLoading(true);
     setError('');
@@ -193,20 +176,21 @@ export default function PatientManagement() {
   }, [page, limit, debouncedSearch, genderFilter, sortKey, sortDir]);
 
   useEffect(() => { fetchPatients(); }, [fetchPatients]);
-  useEffect(() => { fetchStats(); }, [fetchStats]);
 
   // Reset page when filter or limit changes
   useEffect(() => { setPage(1); }, [genderFilter, limit]);
 
-  // ─── Stat values ──────────────────────────────
-  // Server-side counts. Deriving these from `patients` counted only the page
-  // currently on screen, so gender totals never matched "Total Patients" and
-  // "New This Month" read 0 whenever the newest patient wasn't on page one.
+  // ─── Stat computations ────────────────────────
+  const maleCount = patients.filter((p) => p.gender === 'male').length;
+  const femaleCount = patients.filter((p) => p.gender === 'female').length;
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const recentCount = patients.filter((p) => p.createdAt && new Date(p.createdAt) >= monthStart).length;
   const statValues = {
-    total: (stats?.total ?? total).toLocaleString('en-IN'),
-    male: (stats?.male ?? 0).toLocaleString('en-IN'),
-    female: (stats?.female ?? 0).toLocaleString('en-IN'),
-    recent: (stats?.newThisMonth ?? 0).toLocaleString('en-IN'),
+    total: total.toLocaleString('en-IN'),
+    male: maleCount.toLocaleString('en-IN'),
+    female: femaleCount.toLocaleString('en-IN'),
+    recent: recentCount.toLocaleString('en-IN'),
   };
 
   // ─── Handlers ─────────────────────────────────
@@ -278,7 +262,6 @@ export default function PatientManagement() {
       setEditTarget(null);
       setFormData(EMPTY_FORM);
       fetchPatients();
-      fetchStats();
     } catch (err) {
       setFormError(err.message || 'Failed to save patient');
     } finally {
@@ -294,7 +277,6 @@ export default function PatientManagement() {
       setDeleteTarget(null);
       showToast({ type: 'success', message: 'Patient deleted' });
       fetchPatients();
-      fetchStats();
     } catch {
       showToast({ type: 'error', message: 'Failed to delete patient' });
     } finally {
@@ -415,10 +397,6 @@ export default function PatientManagement() {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-neutral-900 truncate">{fullName}</p>
-              {/* The clinic-facing patient number staff read out and search by. */}
-              {r.opdNumber && (
-                <p className="text-[11px] font-mono text-neutral-400 truncate">{r.opdNumber}</p>
-              )}
             </div>
           </div>
         );
@@ -806,14 +784,6 @@ export default function PatientManagement() {
                   </div>
                 ))}
               </div>
-            )}
-
-            {/* Treatment history tab */}
-            {detailTab === 'treatment' && (
-              <PatientTreatmentHistory
-                patientId={detailPatient._id || detailPatient.id}
-                canCreate={canRecordTreatment}
-              />
             )}
 
             {/* Prescriptions tab */}

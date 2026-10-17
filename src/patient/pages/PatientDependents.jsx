@@ -10,7 +10,6 @@ import {
   detachDependentApi, listDependentArchives, getDependentArchive,
   getDependentCompliance, getDependentDailySchedule,
   respondToReminderAsGuardian, toggleDependentTaskReminder,
-  becomeGuardian, refreshAuthToken,
 } from '../api';
 import { useSafePatientAuth } from '../../hooks/useSafeAuth';
 import { Modal } from '../../platform/components/shared';
@@ -78,33 +77,6 @@ export default function PatientDependents() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-
-  // patient → guardian upgrade (shown only to non-guardian accounts)
-  const [upgradeConsent, setUpgradeConsent] = useState(false);
-  const [upgrading, setUpgrading] = useState(false);
-  const [upgradeError, setUpgradeError] = useState('');
-
-  /**
-   * Promote this account, then swap the access token for one that carries the
-   * new role — the current token still says `patient`, and every dependent
-   * route is behind requireRole('guardian').
-   */
-  const handleBecomeGuardian = async () => {
-    setUpgrading(true);
-    setUpgradeError('');
-    try {
-      const res = await becomeGuardian({ consentAccepted: true });
-      if (res.data?.requiresTokenRefresh) {
-        await refreshAuthToken();
-      }
-      // Role lives in the auth context, seeded from storage at mount — reload
-      // so every consumer picks up "guardian" at once.
-      window.location.reload();
-    } catch (err) {
-      setUpgradeError(err.message || 'Could not upgrade this account');
-      setUpgrading(false);
-    }
-  };
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -316,46 +288,16 @@ export default function PatientDependents() {
 
   /* ═══ RENDER ══��� */
 
-  // Non-guardian: offer the upgrade rather than a dead end. The role used to be
-  // fixed at signup, and this screen told people to contact their clinic — which
-  // had no way to change it either.
+  // Non-guardian: access denied
   if (!isGuardian) {
     return (
       <div className="max-w-[1280px] mx-auto w-full">
         <div className={`${CARD} p-10 text-center`}>
-          <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center mx-auto mb-3">
-            <Users className="h-6 w-6 text-primary-500" />
+          <div className="w-14 h-14 rounded-2xl bg-neutral-50 flex items-center justify-center mx-auto mb-3">
+            <Users className="h-6 w-6 text-neutral-300" />
           </div>
-          <p className="text-sm font-medium text-neutral-700">Manage appointments and care for your family</p>
-          <p className="text-xs text-neutral-400 mt-1 max-w-md mx-auto">
-            Upgrading to a guardian account lets you add dependents under 18 and manage
-            their records alongside your own. Your own account and history are unchanged.
-          </p>
-
-          <label className="flex items-start gap-2 text-left max-w-md mx-auto mt-5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={upgradeConsent}
-              onChange={(e) => setUpgradeConsent(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-blue-300 text-primary-600 focus:ring-primary-300"
-            />
-            <span className="text-xs text-neutral-600 leading-relaxed">
-              I confirm that I am the legal guardian of any dependent I add, and accept full
-              responsibility for managing their medical care, appointments, prescriptions and
-              health records through this platform.
-            </span>
-          </label>
-
-          {upgradeError && <p className="text-xs text-red-500 mt-3">{upgradeError}</p>}
-
-          <button
-            onClick={handleBecomeGuardian}
-            disabled={!upgradeConsent || upgrading}
-            className="mt-5 h-11 px-5 text-sm font-semibold bg-primary-600 text-white rounded-lg hover:bg-primary-700 shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all duration-200 disabled:opacity-50 inline-flex items-center gap-2"
-          >
-            {upgrading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            {upgrading ? 'Upgrading…' : 'Become a guardian'}
-          </button>
+          <p className="text-sm font-medium text-neutral-600">Dependents management is available for guardian accounts only</p>
+          <p className="text-xs text-neutral-400 mt-1">If you manage family members, contact your clinic to set up guardian access</p>
         </div>
       </div>
     );

@@ -27,10 +27,6 @@ async function request(path, options = {}) {
     localStorage.removeItem('tenant_token');
     localStorage.removeItem('tenant_user');
     localStorage.removeItem('tenant_slug');
-    // Left behind previously, so the next login on this browser started from a
-    // stale permission list and a stale clinic until it was overwritten.
-    localStorage.removeItem('tenant_permissions');
-    localStorage.removeItem('tenant_clinic');
     window.location.href = '/clinic/login';
     throw new Error('Session expired');
   }
@@ -69,29 +65,16 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const err = new Error(data.message || 'Request failed');
     if (data.errors) err.errors = data.errors;
-    // Carry any structured code the server attached (e.g. CLINIC_SUSPENDED) so the
-    // UI can react to the specific case rather than matching on message text.
-    if (data.data?.code) {
-      err.code = data.data.code;
-      err.details = data.data;
-    }
-    // Plan limits and gated features both come back as a 403 whose message asks
-    // the user to upgrade. Tagging them lets the UI offer the upgrade instead of
-    // showing a dead-end toast — see useUpgradePrompt().
-    if (res.status === 403 && /upgrade|limit reached|not available on your (current )?plan/i.test(err.message)) {
-      err.code = 'UPGRADE_REQUIRED';
-    }
     throw err;
   }
   return data;
 }
 
 /**
- * Fetch a binary file (PDF, etc.) from a tenant-scoped endpoint as a Blob.
- * Kept separate from downloadFile so callers can preview a file in-app
- * instead of saving it — same auth handling either way.
+ * Download a binary file (PDF, etc.) from a tenant-scoped endpoint.
+ * Returns a Blob and triggers a browser download.
  */
-async function fetchFileBlob(path) {
+async function downloadFile(path, filename) {
   const token = localStorage.getItem('tenant_token');
   const slug = getSlug();
   const res = await fetch(`${API_BASE}${path}`, {
@@ -119,11 +102,7 @@ async function fetchFileBlob(path) {
     throw new Error(message);
   }
 
-  return res.blob();
-}
-
-/** Save an already-fetched Blob to disk under the given file name. */
-export function saveBlob(blob, filename) {
+  const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -132,14 +111,6 @@ export function saveBlob(blob, filename) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-}
-
-/**
- * Download a binary file from a tenant-scoped endpoint.
- */
-async function downloadFile(path, filename) {
-  const blob = await fetchFileBlob(path);
-  saveBlob(blob, filename);
 }
 
 function qs(params) {
@@ -152,22 +123,6 @@ function qs(params) {
 // Login uses /public/login with clinicCode (slug-free).
 // Direct fetch to avoid the 401 intercept in request()
 // (a login 401 = invalid credentials, NOT session expiry)
-
-/**
- * These helpers bypass request(), so they must carry structured error codes
- * themselves — otherwise a suspended clinic (403 CLINIC_SUSPENDED) is
- * indistinguishable from bad credentials and the login page cannot tell the user
- * why they are locked out.
- */
-function loginError(data, fallback) {
-  const err = new Error(data.message || fallback);
-  if (data.data?.code) {
-    err.code = data.data.code;
-    err.details = data.data;
-  }
-  return err;
-}
-
 export const tenantLogin = async (email, password, clinicCode) => {
   const res = await fetch(`${API_BASE}/public/login`, {
     method: 'POST',
@@ -175,7 +130,7 @@ export const tenantLogin = async (email, password, clinicCode) => {
     body: JSON.stringify({ clinicCode, email, password }),
   });
   const data = await res.json();
-  if (!res.ok) throw loginError(data, 'Invalid credentials or clinic not found');
+  if (!res.ok) throw new Error(data.message || 'Invalid credentials or clinic not found');
   return data;
 };
 
@@ -199,7 +154,7 @@ export const tenantLoginByClinicId = async (email, password, clinicId) => {
     body: JSON.stringify({ clinicId, email, password }),
   });
   const data = await res.json();
-  if (!res.ok) throw loginError(data, 'Invalid credentials or clinic not found');
+  if (!res.ok) throw new Error(data.message || 'Invalid credentials or clinic not found');
   return data;
 };
 
@@ -279,52 +234,6 @@ export const getDashboard = () => request('/dashboard');
 
 // ─── Subscription ─────────────────────────────
 export const getSubscription = () => request('/subscriptions');
-/** Plan, usage against every limit, lifecycle dates, and the plan catalogue. */
-/** Current user with a freshly resolved permission list. */
-export const getMe = () => request('/auth/me');
-
-/* ── Treatment plans ─────────────────────────────────
- * A plan is a course of treatment spanning several visits; a sitting is one
- * visit within it. The timeline call returns both, plus visits that belong to
- * no plan, which is what the Treatment History tab renders.
- */
-export const listTreatmentPlans = (params) => request(`/treatment-plans${qs(params)}`);
-export const getTreatmentPlan = (id) => request(`/treatment-plans/${id}`);
-export const createTreatmentPlan = (data) => request('/treatment-plans', { method: 'POST', body: data });
-export const updateTreatmentPlan = (id, data) => request(`/treatment-plans/${id}`, { method: 'PUT', body: data });
-export const changeTreatmentPlanStatus = (id, data) => request(`/treatment-plans/${id}/status`, { method: 'PUT', body: data });
-export const addTreatmentPlanAddendum = (id, data) => request(`/treatment-plans/${id}/addenda`, { method: 'POST', body: data });
-export const deleteTreatmentPlan = (id) => request(`/treatment-plans/${id}`, { method: 'DELETE' });
-
-/** Everything recorded for one patient: plans, sittings, misses, complaints. */
-export const getPatientTreatmentHistory = (patientId) => request(`/treatment-plans/patient/${patientId}`);
-
-export const addSitting = (planId, data) => request(`/treatment-plans/${planId}/sittings`, { method: 'POST', body: data });
-/** Mark a sitting finished, or reopen one. Separate from locking. */
-export const setSittingCompletion = (sittingId, data) =>
-  request(`/treatment-plans/sittings/${sittingId}/completion`, { method: 'PUT', body: data });
-export const lockSitting = (sittingId) => request(`/treatment-plans/sittings/${sittingId}/lock`, { method: 'PUT' });
-export const addSittingAddendum = (sittingId, data) => request(`/treatment-plans/sittings/${sittingId}/addenda`, { method: 'POST', body: data });
-export const recordComplaint = (sittingId, data) => request(`/treatment-plans/sittings/${sittingId}/complaints`, { method: 'POST', body: data });
-export const resolveComplaint = (sittingId, complaintId, data) =>
-  request(`/treatment-plans/sittings/${sittingId}/complaints/${complaintId}/resolve`, { method: 'PUT', body: data });
-
-/** Update your own name, email or phone. Self-service: the server takes the
- *  user id from the token, so this can only ever edit the signed-in account. */
-export const updateMyProfile = (data) => request('/auth/me', { method: 'PUT', body: data });
-
-export const getSubscriptionOverview = () => request('/subscriptions/overview');
-/** Server-computed price for a prospective plan/cycle/add-on selection. */
-export const getSubscriptionQuote = (data) =>
-  request('/subscriptions/quote', { method: 'POST', body: data });
-export const createSubscriptionOrder = (data) =>
-  request('/subscriptions/upgrade/order', { method: 'POST', body: data });
-export const verifySubscriptionPayment = (data) =>
-  request('/subscriptions/upgrade/verify', { method: 'POST', body: data });
-export const scheduleSubscriptionDowngrade = (data) =>
-  request('/subscriptions/downgrade/schedule', { method: 'POST', body: data });
-export const cancelSubscriptionDowngrade = () =>
-  request('/subscriptions/downgrade/schedule', { method: 'DELETE' });
 
 // ─── Branches ──────────────────────────────────
 export const listBranches = (params) => request(`/branches${qs(params)}`);
@@ -361,8 +270,6 @@ export const bulkImportStaff = (rows) => request('/staff/bulk', { method: 'POST'
 
 // ─── Patients ──────────────────────────────────
 export const listPatients = (params) => request(`/patients${qs(params)}`);
-/** Counts across the whole collection — not derivable from one page of results. */
-export const getPatientStats = () => request('/patients/stats');
 export const getPatient = (id) => request(`/patients/${id}`);
 export const createPatient = (data) => request('/patients', { method: 'POST', body: data });
 export const updatePatient = (id, data) => request(`/patients/${id}`, { method: 'PUT', body: data });
@@ -671,9 +578,7 @@ export const listDependents = () => request('/portal/dependents');
 export const createDependentApi = (data) => request('/portal/dependents', { method: 'POST', body: data });
 export const updateDependentApi = (id, data) => request(`/portal/dependents/${id}`, { method: 'PUT', body: data });
 export const detachDependentApi = (id, data) => request(`/portal/dependents/${id}/detach`, { method: 'POST', body: data });
-// NOTE: there is deliberately no removeDependent call — the API has no
-// DELETE /portal/dependents/:id route. Detaching at 18 is the only unlink path,
-// because it preserves the medical record and archives the consent history.
+export const removeDependentApi = (id) => request(`/portal/dependents/${id}`, { method: 'DELETE' });
 
 // ─── Job Portal ─────────────────────────────────────────
 export const listJobs = (params) => request(`/jobs${qs(params)}`);
@@ -683,8 +588,6 @@ export const getJobDepartments = () => request('/jobs/departments');
 export const createJob = (data) => request('/jobs', { method: 'POST', body: data });
 export const updateJob = (id, data) => request(`/jobs/${id}`, { method: 'PUT', body: data });
 export const publishJob = (id) => request(`/jobs/${id}/publish`, { method: 'POST' });
-/** Clones a closed/filled posting into a new editable draft. Returns the draft. */
-export const repostJob = (id) => request(`/jobs/${id}/repost`, { method: 'POST' });
 export const closeJob = (id, data) => request(`/jobs/${id}/close`, { method: 'POST', body: data });
 export const deleteJob = (id) => request(`/jobs/${id}`, { method: 'DELETE' });
 export const listJobApplications = (jobId, params) => request(`/jobs/${jobId}/applications${qs(params)}`);
@@ -692,9 +595,6 @@ export const listJobApplications = (jobId, params) => request(`/jobs/${jobId}/ap
  *  fetched with the auth token — a plain <a href> cannot send one. */
 export const downloadApplicantResume = (applicationId, fileName) =>
   downloadFile(`/jobs/applications/${applicationId}/resume`, fileName || `resume-${applicationId}.pdf`);
-/** Same endpoint, but returns the Blob so the resume can be previewed in-app. */
-export const fetchApplicantResume = (applicationId) =>
-  fetchFileBlob(`/jobs/applications/${applicationId}/resume`);
 
 // ─── Credits ─────────────────────────────────────────────
 export const getCreditBalance = () => request('/credits/balance');

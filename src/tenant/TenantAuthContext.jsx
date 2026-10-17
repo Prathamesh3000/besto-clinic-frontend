@@ -1,10 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  tenantLogin as apiLogin,
-  lookupEmail as apiLookupEmail,
-  tenantLoginByClinicId as apiLoginByClinicId,
-  getMe as apiGetMe,
-} from './api';
+import { tenantLogin as apiLogin, lookupEmail as apiLookupEmail, tenantLoginByClinicId as apiLoginByClinicId } from './api';
 
 function isTokenExpired(token) {
   try {
@@ -70,22 +65,6 @@ export function TenantAuthProvider({ children }) {
         const storedClinic = localStorage.getItem('tenant_clinic');
         if (storedClinic) setClinic(JSON.parse(storedClinic));
       } catch { /* ignore parse errors */ }
-
-      // The cached list is a snapshot taken at login and goes stale the moment a
-      // role gains a permission — a long-lived session kept hiding UI that its
-      // role had since been granted, which is how the subscription page lost its
-      // entire plan picker for clinic admins. Re-read it from the server on every
-      // restore. The cached copy stands in until this lands, so nothing flickers
-      // through a permission-less state, and a failure just keeps the cache
-      // (request() already handles an expired session on its own).
-      apiGetMe()
-        .then((res) => {
-          const fresh = res?.data?.permissions;
-          if (!Array.isArray(fresh)) return;
-          setPermissions(fresh);
-          localStorage.setItem('tenant_permissions', JSON.stringify(fresh));
-        })
-        .catch(() => { /* keep the cached permissions */ });
     } else {
       localStorage.removeItem('tenant_token');
       localStorage.removeItem('tenant_user');
@@ -166,17 +145,6 @@ export function TenantAuthProvider({ children }) {
     });
   }, []);
 
-  /** Merge fresh fields of the signed-in user into context + storage, so the
-   *  header stops showing a stale name the moment the profile is saved. */
-  const updateUser = useCallback((fields) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const merged = normalizeUser({ ...prev, ...fields }, prev.tenantSlug);
-      localStorage.setItem('tenant_user', JSON.stringify(merged));
-      return merged;
-    });
-  }, []);
-
   const logout = useCallback(() => {
     localStorage.removeItem('tenant_token');
     localStorage.removeItem('tenant_refresh_token');
@@ -197,10 +165,10 @@ export function TenantAuthProvider({ children }) {
   const tenantSlug = user?.tenantSlug || localStorage.getItem('tenant_slug') || '';
 
   const value = useMemo(() => ({
-    user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic, updateUser,
+    user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic,
     tenantSlug, isAuthenticated: !!user,
     hasPermission, hasAnyPermission, hasAllPermissions,
-  }), [user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic, updateUser, tenantSlug, hasPermission, hasAnyPermission, hasAllPermissions]);
+  }), [user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic, tenantSlug, hasPermission, hasAnyPermission, hasAllPermissions]);
 
   return (
     <TenantAuthContext.Provider value={value}>

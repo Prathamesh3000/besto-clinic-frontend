@@ -14,14 +14,6 @@ export function useSafeTenantAuth() {
       },
       login: async () => true,
       logout: () => {},
-      // The real context exposes these; without them a caller outside the provider
-      // throws on hasPermission(...) instead of falling back. The demo user is
-      // unrestricted, and loading:false so permission-gated fetches still run.
-      permissions: [],
-      loading: false,
-      hasPermission: () => true,
-      hasAnyPermission: () => true,
-      hasAllPermissions: () => true,
     };
   }
 }

@@ -5,7 +5,6 @@ import {
   Plus, Trash2, AlertCircle, CheckCircle, ChevronDown, IndianRupee,
 } from 'lucide-react';
 import { Modal } from '../../platform/components/shared';
-import { loadRazorpayCheckout } from '../../lib/razorpayCheckout';
 import {
   recordPaymentForInvoice,
   createGatewayOrder,
@@ -141,17 +140,9 @@ export default function PaymentModal({ open, onClose, invoice, onSuccess }) {
     setError('');
     try {
       const invoiceId = invoice._id || invoice.id;
-      // Fail before creating an order if checkout can't open — otherwise the
-      // order (and its pending Payment row) exists with no way to complete it.
-      await loadRazorpayCheckout();
-
-      // Razorpay works in paise, and so does POST /payments/gateway/order —
-      // sending rupees here charged the patient 1/100th of the invoice and
-      // recorded the same shrunken figure as revenue.
-      const amountPaise = Math.round(payableAmount * 100);
       const order = await createGatewayOrder({
         invoiceId,
-        amount: amountPaise,
+        amount: payableAmount,
       });
 
       const options = {

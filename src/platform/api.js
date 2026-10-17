@@ -42,12 +42,8 @@ export const listTenants = (params) => {
 export const getTenant = (slug) => request(`/platform/tenants/${slug}`);
 export const updateTenant = (slug, data) =>
   request(`/platform/tenants/${slug}`, { method: 'PUT', body: data });
-// Suspending and activating are separate endpoints, not one status flag. There is
-// no PATCH /tenants/:slug/status route — the previous toggleTenantStatus() pointed
-// at it and answered 404, which the Tenants page swallowed silently.
-// Suspension requires a reason (productOwner.validator suspendTenantSchema).
-export const suspendTenant = (slug, reason) =>
-  request(`/platform/tenants/${slug}/suspend`, { method: 'POST', body: { reason } });
+export const toggleTenantStatus = (slug, isActive) =>
+  request(`/platform/tenants/${slug}/status`, { method: 'PATCH', body: { isActive } });
 export const updateTenantFeatures = (slug, features) =>
   request(`/platform/tenants/${slug}/features`, { method: 'PUT', body: { features } });
 export const createTenant = (data) =>
@@ -211,9 +207,6 @@ export const applyReferralCode = (slug, data) =>
 
 // ─── Platform Users ────────────────────────────
 export const listPlatformUsers = () => request('/platform/users');
-/** Update your own platform-owner name or email. */
-export const updateMyPlatformProfile = (data) =>
-  request('/platform/users/me', { method: 'PUT', body: data });
 export const createPlatformUser = (data) =>
   request('/platform/users', { method: 'POST', body: data });
 
@@ -292,14 +285,3 @@ export const resetApiMetrics = () =>
 // ─── Global Search ──────────────────────────────────────────
 export const globalSearch = (q, signal) =>
   request(`/global-search/platform?q=${encodeURIComponent(q)}&limit=5`, { signal });
-
-// ─── Contact Messages (landing page form) ──────────────
-export const listContactMessages = (params) => {
-  const qs = new URLSearchParams(params).toString();
-  return request(`/contact${qs ? `?${qs}` : ''}`);
-};
-export const getContactMessage = (id) => request(`/contact/${id}`);
-export const markContactMessageRead = (id, isRead = true) =>
-  request(`/contact/${id}/read`, { method: 'PATCH', body: { isRead } });
-export const deleteContactMessage = (id) =>
-  request(`/contact/${id}`, { method: 'DELETE' });

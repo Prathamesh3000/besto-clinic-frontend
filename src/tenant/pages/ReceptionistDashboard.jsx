@@ -16,7 +16,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CalendarDays, Users, CheckCircle2, IndianRupee, UserPlus, Repeat,
+  CalendarDays, Users, CheckCircle2, IndianRupee, UserPlus,
   CreditCard, ListOrdered, AlertTriangle, Plus, Siren,
   Stethoscope, Video, Sparkles,
 } from 'lucide-react';
@@ -24,7 +24,6 @@ import { useTenantAuth } from '../TenantAuthContext';
 import {
   getAnalyticsSummary, listAppointments, getCurrentQueue,
   listDoctors, listEmergencySessions, listVideoSessions,
-  getPatientStats,
 } from '../api';
 import { ErrorAlert } from '../../platform/components/shared';
 import { initSocket, getSocket, emergencyBus } from '../../lib/socket';
@@ -202,7 +201,7 @@ export default function ReceptionistDashboard() {
 
   const [stats, setStats] = useState({
     todayAppts: 0, queueWaiting: 0, checkedIn: 0, revenueToday: 0, walkIns: 0, noShows: 0,
-    pendingEmergencies: 0, liveVideoCalls: 0, newOpd: 0, oldOpd: 0,
+    pendingEmergencies: 0, liveVideoCalls: 0,
   });
 
   const [appointments, setAppointments] = useState([]);
@@ -217,14 +216,13 @@ export default function ReceptionistDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [summaryRes, apptsRes, queueRes, docsRes, emergencyRes, videoRes, patientStatsRes] = await Promise.allSettled([
+      const [summaryRes, apptsRes, queueRes, docsRes, emergencyRes, videoRes] = await Promise.allSettled([
         getAnalyticsSummary(),
         listAppointments({ from: todayISO(), to: todayEndISO(), limit: 200, sort: 'scheduledAt' }),
         getCurrentQueue(),
         listDoctors({ limit: 100 }),
         listEmergencySessions({ status: 'pending', limit: 1 }),
         listVideoSessions({ status: 'active', limit: 1 }),
-        getPatientStats(),
       ]);
 
       // Analytics summary
@@ -235,12 +233,6 @@ export default function ReceptionistDashboard() {
           todayAppts: s?.appointments?.today ?? 0,
           revenueToday: s?.revenue?.today ?? 0,
         }));
-      }
-
-      // OPD split — first-time versus returning patients checked in today.
-      if (patientStatsRes.status === 'fulfilled') {
-        const ps = patientStatsRes.value?.data || patientStatsRes.value || {};
-        setStats((prev) => ({ ...prev, newOpd: ps.newOpd ?? 0, oldOpd: ps.oldOpd ?? 0 }));
       }
 
       if (apptsRes.status === 'fulfilled') {
@@ -343,8 +335,6 @@ export default function ReceptionistDashboard() {
     { key: 'todayAppts',   label: "Today's appts",  icon: CalendarDays, iconBg: 'bg-primary-50',   iconText: 'text-primary-600' },
     { key: 'queueWaiting', label: 'Waiting',        icon: Users,        iconBg: 'bg-amber-50',     iconText: 'text-amber-600'   },
     { key: 'checkedIn',    label: 'Checked in',     icon: CheckCircle2, iconBg: 'bg-secondary-50', iconText: 'text-secondary-600' },
-    { key: 'newOpd',       label: 'New OPD',        icon: UserPlus,     iconBg: 'bg-teal-50',      iconText: 'text-teal-600'    },
-    { key: 'oldOpd',       label: 'Old OPD',        icon: Repeat,       iconBg: 'bg-indigo-50',    iconText: 'text-indigo-600'  },
     { key: 'revenueToday', label: 'Revenue today',  icon: IndianRupee,  iconBg: 'bg-emerald-50',   iconText: 'text-emerald-600', format: 'currency' },
     {
       key: 'pendingEmergencies',

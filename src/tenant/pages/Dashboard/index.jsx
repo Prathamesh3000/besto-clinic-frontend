@@ -35,9 +35,7 @@ function toISODate(d) {
 }
 
 function unwrap(result) {
-  // Optional chaining: permission-gated batches are skipped entirely and yield an
-  // empty array, so indexing past the end gives undefined rather than a settlement.
-  if (result?.status === 'fulfilled') {
+  if (result.status === 'fulfilled') {
     const v = result.value;
     return v?.data ?? v;
   }
@@ -47,14 +45,7 @@ function unwrap(result) {
 /* ─── Main Dashboard ───────────────────────────── */
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, hasPermission, loading: authLoading } = useSafeTenantAuth();
-
-  // The analytics and inventory endpoints are permission-gated server-side, but this
-  // dashboard is shared by every staff role. Firing them unconditionally meant a
-  // department_manager / receptionist / support_staff login produced a guaranteed
-  // 403 on each one, on every load. Ask first instead.
-  const canAnalytics = hasPermission('clinicAnalytics:view');
-  const canInventory = hasPermission('inventory:read');
+  const { user } = useSafeTenantAuth();
 
   // Section data
   const [summary, setSummary] = useState(null);
@@ -85,11 +76,6 @@ export default function Dashboard() {
 
   /* ─── Initial data fetch ─────────────────────── */
   useEffect(() => {
-    // Permissions are restored from localStorage in an effect, so they are empty on
-    // the first render. Gating before that resolves would skip every fetch for
-    // everyone — wait for the auth context to settle first.
-    if (authLoading) return undefined;
-
     let cancelled = false;
 
     async function fetchAll() {
@@ -105,15 +91,14 @@ export default function Dashboard() {
       } catch { /* continue without queue */ }
 
       // 2. Parallel fetch all sections
-      // Skipped entries resolve to null so the result indices below stay fixed.
       const results = await Promise.allSettled([
-        canAnalytics ? getAnalyticsSummary() : Promise.resolve(null),              // 0
-        canAnalytics ? getRevenueTrends({ period: 'monthly', startDate: sixMonthsAgo, endDate: today }) : Promise.resolve(null), // 1
-        canAnalytics ? getAppointmentTrends({ period: 'monthly', startDate: monthStart, endDate: today }) : Promise.resolve(null), // 2
+        getAnalyticsSummary(),                                                    // 0
+        getRevenueTrends({ period: 'monthly', startDate: sixMonthsAgo, endDate: today }), // 1
+        getAppointmentTrends({ period: 'monthly', startDate: monthStart, endDate: today }), // 2
         primaryBranch ? getCurrentQueue({ branch: primaryBranch }) : Promise.resolve([]), // 3
-        canAnalytics ? getDoctorPerformance({ startDate: monthStart, endDate: today }) : Promise.resolve(null), // 4
-        canInventory ? getLowStockItems() : Promise.resolve(null),                 // 5
-        canInventory ? getExpiringItems({ days: 30 }) : Promise.resolve(null),     // 6
+        getDoctorPerformance({ startDate: monthStart, endDate: today }),           // 4
+        getLowStockItems(),                                                        // 5
+        getExpiringItems({ days: 30 }),                                           // 6
         listAppointments({ limit: 20, sort: '-date' }),                           // 7
       ]);
 
@@ -139,14 +124,12 @@ export default function Dashboard() {
       const apptList = apptData?.appointments || apptData?.data || (Array.isArray(apptData) ? apptData : []);
       setTodayAppts(apptList);
 
-      // 3. Fetch sparkline data (secondary priority) — all three are analytics
-      const sparkResults = canAnalytics
-        ? await Promise.allSettled([
-          getRevenueTrends({ period: 'daily', startDate: fourteenDaysAgo, endDate: today }),
-          getAppointmentTrends({ period: 'daily', startDate: fourteenDaysAgo, endDate: today }),
-          getPatientGrowth({ period: 'daily', startDate: fourteenDaysAgo, endDate: today }),
-        ])
-        : [];
+      // 3. Fetch sparkline data (secondary priority)
+      const sparkResults = await Promise.allSettled([
+        getRevenueTrends({ period: 'daily', startDate: fourteenDaysAgo, endDate: today }),
+        getAppointmentTrends({ period: 'daily', startDate: fourteenDaysAgo, endDate: today }),
+        getPatientGrowth({ period: 'daily', startDate: fourteenDaysAgo, endDate: today }),
+      ]);
 
       if (cancelled) return;
 
@@ -166,11 +149,10 @@ export default function Dashboard() {
 
     fetchAll();
     return () => { cancelled = true; };
-  }, [authLoading, canAnalytics, canInventory]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ─── Revenue period change ──────────────────── */
   const handleRevenuePeriodChange = useCallback(async (period) => {
-    if (!canAnalytics) return;
     setRevenuePeriod(period);
     setRevenueLoading(true);
     try {
@@ -180,11 +162,10 @@ export default function Dashboard() {
       // Keep existing data on error
     }
     setRevenueLoading(false);
-  }, [sixMonthsAgo, today, canAnalytics]);
+  }, [sixMonthsAgo, today]);
 
   /* ─── Appointment period change ─────────────── */
   const handleApptPeriodChange = useCallback(async (period) => {
-    if (!canAnalytics) return;
     setApptPeriod(period);
     setApptLoading(true);
     try {
@@ -206,7 +187,7 @@ export default function Dashboard() {
       // Keep existing data on error
     }
     setApptLoading(false);
-  }, [canAnalytics]);
+  }, []);
 
   /* ─── Queue polling (every 60s) ──────────────── */
   useEffect(() => {
@@ -280,12 +261,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Row 1: Stat Cards ─────────────────────── */}
-      {/* Analytics panels are hidden, not just empty, for roles without
-          clinicAnalytics:view. DashStatCards / RevenueChart / AppointmentBreakdown
-          each render a skeleton whenever their data prop is null, with no separate
-          "no data" state — so a role that can never load them would otherwise sit on
-          a loading skeleton forever. */}
-      {canAnalytics && <DashStatCards summary={summary} sparklines={sparklines} />}
+      <DashStatCards summary={summary} sparklines={sparklines} />
 
       {/* ── Row 1.5: Emergency Indicator ──────────── */}
       {emergencyCount > 0 && (
@@ -302,28 +278,26 @@ export default function Dashboard() {
       )}
 
       {/* ── Row 2: Revenue Chart + Appointment Donut ─ */}
-      {canAnalytics && (
-        <div
-          className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-[fadeUp_0.4s_ease-out_both]"
-          style={{ animationDelay: '250ms' }}
-        >
-          <div className="lg:col-span-7">
-            <RevenueChart
-              data={revenueLoading ? null : revenueTrends}
-              activePeriod={revenuePeriod}
-              onPeriodChange={handleRevenuePeriodChange}
-            />
-          </div>
-          <div className="lg:col-span-5">
-            <AppointmentBreakdown
-              data={appointmentTrends}
-              loading={apptLoading}
-              activePeriod={apptPeriod}
-              onPeriodChange={handleApptPeriodChange}
-            />
-          </div>
+      <div
+        className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-[fadeUp_0.4s_ease-out_both]"
+        style={{ animationDelay: '250ms' }}
+      >
+        <div className="lg:col-span-7">
+          <RevenueChart
+            data={revenueLoading ? null : revenueTrends}
+            activePeriod={revenuePeriod}
+            onPeriodChange={handleRevenuePeriodChange}
+          />
         </div>
-      )}
+        <div className="lg:col-span-5">
+          <AppointmentBreakdown
+            data={appointmentTrends}
+            loading={apptLoading}
+            activePeriod={apptPeriod}
+            onPeriodChange={handleApptPeriodChange}
+          />
+        </div>
+      </div>
 
       {/* ── Row 3: Today's Timeline + Live Queue ──── */}
       <div
@@ -339,14 +313,12 @@ export default function Dashboard() {
       </div>
 
       {/* ── Row 4: Doctor Performance ─────────────── */}
-      {canAnalytics && (
-        <div
-          className="animate-[fadeUp_0.4s_ease-out_both]"
-          style={{ animationDelay: '350ms' }}
-        >
-          <DoctorLeaderboard doctors={doctors} loading={initialLoad} />
-        </div>
-      )}
+      <div
+        className="animate-[fadeUp_0.4s_ease-out_both]"
+        style={{ animationDelay: '350ms' }}
+      >
+        <DoctorLeaderboard doctors={doctors} loading={initialLoad} />
+      </div>
 
       {/* ── Row 5: Quick Actions + QR Code ────────── */}
       <div
@@ -357,14 +329,12 @@ export default function Dashboard() {
       </div>
 
       {/* ── Row 6: Inventory Alerts ───────────────── */}
-      {canInventory && (
-        <div
-          className="animate-[fadeUp_0.4s_ease-out_both]"
-          style={{ animationDelay: '450ms' }}
-        >
-          <AlertsPanel lowStock={lowStock} expiring={expiring} loading={initialLoad} />
-        </div>
-      )}
+      <div
+        className="animate-[fadeUp_0.4s_ease-out_both]"
+        style={{ animationDelay: '450ms' }}
+      >
+        <AlertsPanel lowStock={lowStock} expiring={expiring} loading={initialLoad} />
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Users, AlertCircle, Plus, Search } from 'lucide-react';
-import { listJobs, getJobDashboard, deleteJob, repostJob } from '../api';
+import { listJobs, getJobDashboard, deleteJob } from '../api';
 import { useTenantAuth } from '../TenantAuthContext';
 import CreditBalanceWidget from '../components/jobs/CreditBalanceWidget';
 import JobPostingRow from '../components/jobs/JobPostingRow';
@@ -22,8 +22,6 @@ export default function JobPortalDashboard() {
   const [total, setTotal] = useState(0);
   const [toast, setToast] = useState(null);
   const [confirmState, setConfirmState] = useState({ open: false, job: null, loading: false });
-  /** _id of the posting currently being reposted, so the click can't double-fire */
-  const [reposting, setReposting] = useState(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -46,21 +44,6 @@ export default function JobPortalDashboard() {
 
   const handleDelete = (job) => {
     setConfirmState({ open: true, job, loading: false });
-  };
-
-  // Closed/filled postings can't be edited, so reposting clones one into a new
-  // draft and drops the user straight into it to tweak before publishing.
-  const handleRepost = async (job) => {
-    if (reposting) return;
-    setReposting(job._id);
-    try {
-      const res = await repostJob(job._id);
-      navigate(`/clinic/jobs/${res.data._id}/edit`);
-    } catch (err) {
-      setToast({ type: 'error', message: err.message || 'Failed to repost the listing. Please try again.' });
-    } finally {
-      setReposting(null);
-    }
   };
 
   const confirmDelete = async () => {
@@ -181,7 +164,6 @@ export default function JobPortalDashboard() {
                     job={job}
                     onView={(j) => navigate(`/clinic/jobs/${j._id}/applicants`)}
                     onEdit={(j) => navigate(`/clinic/jobs/${j._id}/edit`)}
-                    onRepost={handleRepost}
                     onDelete={handleDelete}
                   />
                 ))}

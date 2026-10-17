@@ -8,7 +8,7 @@ import {
   Globe, FileText, ClipboardList, Upload, X, Loader2, CheckCircle2,
   AlertCircle, Sparkles, Database, Shield, Zap, ImagePlus, Trash2,
 } from 'lucide-react';
-import { fetchPlans, createRegistrationOrder, checkSlug, registerClinic, getProvisioningStatus, retryProvisioning, uploadDocument, uploadLogo, checkFreePlanEligibility } from '../api/publicApi';
+import { fetchPlans, createRegistrationOrder, checkSlug, registerClinic, getProvisioningStatus, retryProvisioning, uploadDocument, uploadLogo } from '../api/publicApi';
 import { resolveAssetUrl } from '../lib/assetUrl';
 
 // ─── Animations ──────────────────────────────────────
@@ -283,9 +283,6 @@ function Step2PlanSelection({ data, onChange }) {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [billing, setBilling] = useState('monthly');
-  // The Free plan is a first-clinic offer. The server enforces it either way;
-  // this just tells a returning founder before they reach the payment step.
-  const [freeBlocked, setFreeBlocked] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -302,21 +299,6 @@ function Step2PlanSelection({ data, onChange }) {
     })();
   }, []);
 
-  useEffect(() => {
-    const email = (data.email || '').trim();
-    if (!email) return;
-    checkFreePlanEligibility(email)
-      .then((res) => {
-        if (res.data?.eligible === false) {
-          setFreeBlocked(res.data.reason || 'The Free plan is only available for your first clinic.');
-          // Don't leave them sitting on a plan they can't have.
-          if (!data.plan || data.plan === 'free') onChange({ plan: 'starter', billingCycle: billing });
-        }
-      })
-      .catch(() => { /* server re-checks at submit */ });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.email]);
-
   if (loading) {
     return (
       <motion.div {...fadeUp} className="flex items-center justify-center py-16">
@@ -326,12 +308,9 @@ function Step2PlanSelection({ data, onChange }) {
     );
   }
 
-  const allPlans = plans.length > 0 ? plans : [
+  const displayPlans = plans.length > 0 ? plans : [
     { slug: 'free', name: 'Free', pricing: { monthly: 0, yearly: 0 }, features: { maxDoctors: 1, maxStaff: 2, maxBranches: 1 }, highlights: ['1 Doctor', '2 Staff Members', 'Basic Patient Management', '250 MB Storage'], badge: null, trial: { enabled: false, durationDays: 0 } },
   ];
-
-  // Free is a first-clinic offer — a returning founder never sees it offered.
-  const displayPlans = freeBlocked ? allPlans.filter((p) => p.slug !== 'free') : allPlans;
 
   return (
     <motion.div {...fadeUp} className="space-y-6">

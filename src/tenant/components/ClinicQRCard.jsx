@@ -1,31 +1,26 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
-import { useSafeTenantAuth } from '../../hooks/useSafeAuth';
+import { getClinicSettings } from '../api';
 import { QrCode, Download, Printer, Copy, Check, ArrowRight, AlertTriangle } from 'lucide-react';
 
 export default function ClinicQRCard({ compact = false }) {
   const navigate = useNavigate();
+  const [clinic, setClinic] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef(null);
 
-  // Read the clinic from auth context rather than fetching it.
-  //
-  // TenantLayout already loads /clinic on mount and pushes the result into this
-  // context. This component renders inside that layout, so its own fetch was a
-  // duplicate — and StrictMode doubled both, making four identical requests per
-  // dashboard load. The context shape ({ name, clinicCode, ... }) carries
-  // everything used below, and is restored from localStorage on a hard refresh,
-  // so the code is available before the layout's request resolves.
-  const { clinic, loading } = useSafeTenantAuth();
+  useEffect(() => {
+    getClinicSettings()
+      .then((res) => setClinic(res.data || res))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
-  // Plain string dependencies. Memoising on `clinic?.field` makes the deps an
-  // optional member expression off a hook result, which the hooks lint cannot
-  // verify is stable.
-  const clinicName = clinic?.name || '';
-  const clinicCode = clinic?.clinicCode || '';
-
-  const deepLink = clinicCode ? `bestoclinic://clinic/${clinicCode}` : null;
+  const deepLink = clinic?.clinicCode
+    ? `bestoclinic://clinic/${clinic.clinicCode}`
+    : null;
 
   const handleDownload = useCallback(() => {
     const canvas = canvasRef.current?.querySelector('canvas');
@@ -33,9 +28,9 @@ export default function ClinicQRCard({ compact = false }) {
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(clinicName || 'clinic').replace(/\s+/g, '-').toLowerCase()}-qr-code.png`;
+    a.download = `${(clinic?.name || 'clinic').replace(/\s+/g, '-').toLowerCase()}-qr-code.png`;
     a.click();
-  }, [clinicName]);
+  }, [clinic?.name]);
 
   const handlePrint = useCallback(() => {
     const canvas = canvasRef.current?.querySelector('canvas');
@@ -45,26 +40,26 @@ export default function ClinicQRCard({ compact = false }) {
     if (!win) return;
     win.document.write(`
       <html>
-        <head><title>QR Code - ${clinicName || 'Clinic'}</title></head>
+        <head><title>QR Code - ${clinic?.name || 'Clinic'}</title></head>
         <body style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;font-family:system-ui,sans-serif;">
-          <h2 style="margin-bottom:8px;">${clinicName || 'Clinic'}</h2>
+          <h2 style="margin-bottom:8px;">${clinic?.name || 'Clinic'}</h2>
           <p style="color:#666;margin-bottom:24px;font-size:14px;">Scan to find us on BestoClinic</p>
           <img src="${url}" width="300" height="300" />
-          <p style="margin-top:16px;font-size:18px;font-weight:600;letter-spacing:2px;">${clinicCode}</p>
+          <p style="margin-top:16px;font-size:18px;font-weight:600;letter-spacing:2px;">${clinic?.clinicCode || ''}</p>
         </body>
       </html>
     `);
     win.document.close();
     win.onload = () => { win.print(); };
-  }, [clinicName, clinicCode]);
+  }, [clinic?.name, clinic?.clinicCode]);
 
   const handleCopyCode = useCallback(() => {
-    if (!clinicCode) return;
-    navigator.clipboard.writeText(clinicCode).then(() => {
+    if (!clinic?.clinicCode) return;
+    navigator.clipboard.writeText(clinic.clinicCode).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  }, [clinicCode]);
+  }, [clinic?.clinicCode]);
 
   // ── Loading skeleton ──
   if (loading) {

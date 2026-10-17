@@ -32,10 +32,6 @@ export const fetchPlans = () => request('/public/plans');
 export const createRegistrationOrder = (data) =>
   request('/public/create-registration-order', { method: 'POST', body: data });
 
-/** Whether this founder can still take the Free plan (first clinic only) */
-export const checkFreePlanEligibility = (email) =>
-  request(`/public/free-plan-eligibility?email=${encodeURIComponent(email)}`);
-
 // ─── Slug ────────────────────────────────────────
 
 /** Check if a slug/subdomain is available */

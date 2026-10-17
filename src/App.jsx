@@ -1,159 +1,152 @@
-import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
-import ScrollToTop from './lib/ScrollToTop';
 import MainLayout from './layouts/MainLayout';
-const Home = lazy(() => import('./pages/Home'));
+import Home from './pages/Home';
 import LandingPage from './pages/LandingPage';
-const Features = lazy(() => import('./pages/Features'));
-const Pricing = lazy(() => import('./pages/Pricing'));
-const AboutUs = lazy(() => import('./pages/AboutUs'));
-const Contact = lazy(() => import('./pages/Contact'));
-const Blog = lazy(() => import('./pages/Blog'));
-const BlogPost = lazy(() => import('./pages/BlogPost'));
-const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
-const PatientRegister = lazy(() => import('./pages/PatientRegister'));
-const DoctorProfile = lazy(() => import('./pages/DoctorProfile'));
-const Browse = lazy(() => import('./pages/Browse'));
-const ClinicProfile = lazy(() => import('./pages/ClinicProfile'));
+import Features from './pages/Features';
+import Pricing from './pages/Pricing';
+import AboutUs from './pages/AboutUs';
+import Contact from './pages/Contact';
+import Blog from './pages/Blog';
+import BlogPost from './pages/BlogPost';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import PatientRegister from './pages/PatientRegister';
+import DoctorProfile from './pages/DoctorProfile';
+import Browse from './pages/Browse';
+import ClinicProfile from './pages/ClinicProfile';
 
 /* Platform */
 import PlatformLayout from './platform/PlatformLayout';
-const PlatformLogin = lazy(() => import('./platform/pages/PlatformLogin'));
-const Dashboard = lazy(() => import('./platform/pages/Dashboard'));
-const Tenants = lazy(() => import('./platform/pages/Tenants'));
-const TenantCreate = lazy(() => import('./platform/pages/TenantCreate'));
-const PlatformMyProfile = lazy(() => import('./platform/pages/MyProfile'));
-const TenantDetail = lazy(() => import('./platform/pages/TenantDetail'));
-const Plans = lazy(() => import('./platform/pages/Plans'));
-const Promotions = lazy(() => import('./platform/pages/Promotions'));
-const FeatureFlags = lazy(() => import('./platform/pages/FeatureFlags'));
-const PlatformUsers = lazy(() => import('./platform/pages/PlatformUsers'));
-const RevenueAnalytics = lazy(() => import('./platform/pages/RevenueAnalytics'));
-const SubscriptionAnalytics = lazy(() => import('./platform/pages/SubscriptionAnalytics'));
-const CustomPlanBuilder = lazy(() => import('./platform/pages/CustomPlanBuilder'));
-const IntegrationSettings = lazy(() => import('./platform/pages/IntegrationSettings'));
-const PlatformAnalytics = lazy(() => import('./platform/pages/PlatformAnalytics'));
-const SystemMonitoring = lazy(() => import('./platform/pages/SystemMonitoring'));
-const DentalScanAnalytics = lazy(() => import('./platform/pages/DentalScanAnalytics'));
-const JobPortalAnalytics = lazy(() => import('./platform/pages/JobPortalAnalytics'));
-const ContactMessages = lazy(() => import('./platform/pages/ContactMessages'));
+import PlatformLogin from './platform/pages/PlatformLogin';
+import Dashboard from './platform/pages/Dashboard';
+import Tenants from './platform/pages/Tenants';
+import TenantDetail from './platform/pages/TenantDetail';
+import Plans from './platform/pages/Plans';
+import Promotions from './platform/pages/Promotions';
+import FeatureFlags from './platform/pages/FeatureFlags';
+import PlatformUsers from './platform/pages/PlatformUsers';
+import RevenueAnalytics from './platform/pages/RevenueAnalytics';
+import SubscriptionAnalytics from './platform/pages/SubscriptionAnalytics';
+import CustomPlanBuilder from './platform/pages/CustomPlanBuilder';
+import IntegrationSettings from './platform/pages/IntegrationSettings';
+import PlatformAnalytics from './platform/pages/PlatformAnalytics';
+import SystemMonitoring from './platform/pages/SystemMonitoring';
+import DentalScanAnalytics from './platform/pages/DentalScanAnalytics';
+import JobPortalAnalytics from './platform/pages/JobPortalAnalytics';
 
 import PlatformProtectedRoute from './platform/ProtectedRoute';
 import { PlatformAuthProvider } from './platform/AuthContext';
 
 /* Tenant */
 import TenantLayout from './tenant/TenantLayout';
-const TenantLogin = lazy(() => import('./tenant/pages/TenantLogin'));
-const ClinicDashboard = lazy(() => import('./tenant/pages/Dashboard'));
-const BranchManagement = lazy(() => import('./tenant/pages/BranchManagement'));
-const DepartmentManagement = lazy(() => import('./tenant/pages/DepartmentManagement'));
-const RoleMaster = lazy(() => import('./tenant/pages/RoleMaster'));
-const DoctorManagement = lazy(() => import('./tenant/pages/DoctorManagement'));
-const StaffManagement = lazy(() => import('./tenant/pages/StaffManagement'));
-const PatientManagement = lazy(() => import('./tenant/pages/PatientManagement'));
-const Appointments = lazy(() => import('./tenant/pages/Appointments'));
-const QueueManagement = lazy(() => import('./tenant/pages/QueueManagement'));
-const Billing = lazy(() => import('./tenant/pages/Billing'));
-const Payroll = lazy(() => import('./tenant/pages/Payroll'));
+import TenantLogin from './tenant/pages/TenantLogin';
+import ClinicDashboard from './tenant/pages/Dashboard';
+import BranchManagement from './tenant/pages/BranchManagement';
+import DepartmentManagement from './tenant/pages/DepartmentManagement';
+import RoleMaster from './tenant/pages/RoleMaster';
+import DoctorManagement from './tenant/pages/DoctorManagement';
+import StaffManagement from './tenant/pages/StaffManagement';
+import PatientManagement from './tenant/pages/PatientManagement';
+import Appointments from './tenant/pages/Appointments';
+import QueueManagement from './tenant/pages/QueueManagement';
+import Billing from './tenant/pages/Billing';
+import Payroll from './tenant/pages/Payroll';
 
-const Notifications = lazy(() => import('./tenant/pages/Notifications'));
-const Reports = lazy(() => import('./tenant/pages/Reports'));
-const InsuranceManagement = lazy(() => import('./tenant/pages/InsuranceManagement'));
-const DoctorDashboard = lazy(() => import('./tenant/pages/DoctorDashboard'));
-const DoctorAppointments = lazy(() => import('./tenant/pages/DoctorAppointments'));
-const DoctorPatients = lazy(() => import('./tenant/pages/DoctorPatients'));
-const DoctorNotifications = lazy(() => import('./tenant/pages/DoctorNotifications'));
-const DoctorVirtualCare = lazy(() => import('./tenant/pages/DoctorVirtualCare'));
-const DoctorSchedule = lazy(() => import('./tenant/pages/DoctorSchedule'));
-const DoctorConsultation = lazy(() => import('./tenant/pages/DoctorConsultation'));
-const DoctorConsultations = lazy(() => import('./tenant/pages/DoctorConsultations'));
-const ConsultationDetail = lazy(() => import('./tenant/pages/ConsultationDetail'));
-const DoctorCareTaskList = lazy(() => import('./tenant/pages/DoctorCareTaskList'));
-const DoctorEmergency = lazy(() => import('./tenant/pages/DoctorEmergency'));
-const CareReminderManager = lazy(() => import('./tenant/pages/CareReminderManager'));
-const TenantRevenueAnalytics = lazy(() => import('./tenant/pages/RevenueAnalytics'));
-const Telemedicine = lazy(() => import('./tenant/pages/Telemedicine'));
-const VideoCall = lazy(() => import('./tenant/pages/VideoCall'));
-const AnalyticsDashboard = lazy(() => import('./tenant/pages/AnalyticsDashboard'));
-const ComplianceDashboard = lazy(() => import('./tenant/pages/ComplianceDashboard'));
-const InventoryManagement = lazy(() => import('./tenant/pages/InventoryManagement'));
-const BranchMonitor = lazy(() => import('./tenant/pages/BranchMonitor'));
-const ClinicQRCode = lazy(() => import('./tenant/pages/QRCode'));
-const MyProfile = lazy(() => import('./tenant/pages/MyProfile'));
-const ClinicSettings = lazy(() => import('./tenant/pages/ClinicSettings'));
-const Subscription = lazy(() => import('./tenant/pages/Subscription'));
-const BookingPolicySettings = lazy(() => import('./tenant/pages/BookingPolicySettings'));
-const JobPortalDashboard = lazy(() => import('./tenant/pages/JobPortalDashboard'));
-const CreateJobPosting = lazy(() => import('./tenant/pages/CreateJobPosting'));
-const ApplicantsTable = lazy(() => import('./tenant/pages/ApplicantsTable'));
-const BulkUploads = lazy(() => import('./tenant/pages/BulkUploads'));
-const PurchaseOrders = lazy(() => import('./tenant/pages/PurchaseOrders'));
+import Notifications from './tenant/pages/Notifications';
+import Reports from './tenant/pages/Reports';
+import InsuranceManagement from './tenant/pages/InsuranceManagement';
+import DoctorDashboard from './tenant/pages/DoctorDashboard';
+import DoctorAppointments from './tenant/pages/DoctorAppointments';
+import DoctorPatients from './tenant/pages/DoctorPatients';
+import DoctorNotifications from './tenant/pages/DoctorNotifications';
+import DoctorVirtualCare from './tenant/pages/DoctorVirtualCare';
+import DoctorSchedule from './tenant/pages/DoctorSchedule';
+import DoctorConsultation from './tenant/pages/DoctorConsultation';
+import DoctorConsultations from './tenant/pages/DoctorConsultations';
+import ConsultationDetail from './tenant/pages/ConsultationDetail';
+import DoctorCareTaskList from './tenant/pages/DoctorCareTaskList';
+import DoctorEmergency from './tenant/pages/DoctorEmergency';
+import CareReminderManager from './tenant/pages/CareReminderManager';
+import TenantRevenueAnalytics from './tenant/pages/RevenueAnalytics';
+import Telemedicine from './tenant/pages/Telemedicine';
+import VideoCall from './tenant/pages/VideoCall';
+import AnalyticsDashboard from './tenant/pages/AnalyticsDashboard';
+import ComplianceDashboard from './tenant/pages/ComplianceDashboard';
+import InventoryManagement from './tenant/pages/InventoryManagement';
+import BranchMonitor from './tenant/pages/BranchMonitor';
+import ClinicQRCode from './tenant/pages/QRCode';
+import ClinicSettings from './tenant/pages/ClinicSettings';
+import BookingPolicySettings from './tenant/pages/BookingPolicySettings';
+import JobPortalDashboard from './tenant/pages/JobPortalDashboard';
+import CreateJobPosting from './tenant/pages/CreateJobPosting';
+import ApplicantsTable from './tenant/pages/ApplicantsTable';
+import BulkUploads from './tenant/pages/BulkUploads';
+import PurchaseOrders from './tenant/pages/PurchaseOrders';
 
-const ReceptionistDashboard = lazy(() => import('./tenant/pages/ReceptionistDashboard'));
-const ReceptionistAppointments = lazy(() => import('./tenant/pages/ReceptionistAppointments'));
-const ReceptionistPatients = lazy(() => import('./tenant/pages/ReceptionistPatients'));
-const ReceptionistQueue = lazy(() => import('./tenant/pages/ReceptionistQueue'));
-const ReceptionistBilling = lazy(() => import('./tenant/pages/ReceptionistBilling'));
-const ReceptionistNotifications = lazy(() => import('./tenant/pages/ReceptionistNotifications'));
+import ReceptionistDashboard from './tenant/pages/ReceptionistDashboard';
+import ReceptionistAppointments from './tenant/pages/ReceptionistAppointments';
+import ReceptionistPatients from './tenant/pages/ReceptionistPatients';
+import ReceptionistQueue from './tenant/pages/ReceptionistQueue';
+import ReceptionistBilling from './tenant/pages/ReceptionistBilling';
+import ReceptionistNotifications from './tenant/pages/ReceptionistNotifications';
 
-const SupportDashboard = lazy(() => import('./tenant/pages/SupportDashboard'));
-const SupportAppointments = lazy(() => import('./tenant/pages/SupportAppointments'));
-const SupportNotifications = lazy(() => import('./tenant/pages/SupportNotifications'));
+import SupportDashboard from './tenant/pages/SupportDashboard';
+import SupportAppointments from './tenant/pages/SupportAppointments';
+import SupportNotifications from './tenant/pages/SupportNotifications';
 
-const BillingOfficerDashboard = lazy(() => import('./tenant/pages/BillingOfficerDashboard'));
-const BillingOfficerInvoices = lazy(() => import('./tenant/pages/BillingOfficerInvoices'));
-const BillingOfficerPayments = lazy(() => import('./tenant/pages/BillingOfficerPayments'));
-const BillingOfficerInsurance = lazy(() => import('./tenant/pages/BillingOfficerInsurance'));
-const BillingOfficerNotifications = lazy(() => import('./tenant/pages/BillingOfficerNotifications'));
-const BillingOfficerCreditNotes = lazy(() => import('./tenant/pages/BillingOfficerCreditNotes'));
+import BillingOfficerDashboard from './tenant/pages/BillingOfficerDashboard';
+import BillingOfficerInvoices from './tenant/pages/BillingOfficerInvoices';
+import BillingOfficerPayments from './tenant/pages/BillingOfficerPayments';
+import BillingOfficerInsurance from './tenant/pages/BillingOfficerInsurance';
+import BillingOfficerNotifications from './tenant/pages/BillingOfficerNotifications';
+import BillingOfficerCreditNotes from './tenant/pages/BillingOfficerCreditNotes';
 
-const AccountantDashboard = lazy(() => import('./tenant/pages/AccountantDashboard'));
-const AccountantInvoices = lazy(() => import('./tenant/pages/AccountantInvoices'));
-const AccountantReports = lazy(() => import('./tenant/pages/AccountantReports'));
-const AccountantNotifications = lazy(() => import('./tenant/pages/AccountantNotifications'));
+import AccountantDashboard from './tenant/pages/AccountantDashboard';
+import AccountantInvoices from './tenant/pages/AccountantInvoices';
+import AccountantReports from './tenant/pages/AccountantReports';
+import AccountantNotifications from './tenant/pages/AccountantNotifications';
 
-const HRDashboard = lazy(() => import('./tenant/pages/HRDashboard'));
-const HRStaff = lazy(() => import('./tenant/pages/HRStaff'));
-const HRPayroll = lazy(() => import('./tenant/pages/HRPayroll'));
-const HRNotifications = lazy(() => import('./tenant/pages/HRNotifications'));
+import HRDashboard from './tenant/pages/HRDashboard';
+import HRStaff from './tenant/pages/HRStaff';
+import HRPayroll from './tenant/pages/HRPayroll';
+import HRNotifications from './tenant/pages/HRNotifications';
 
-const ITDashboard = lazy(() => import('./tenant/pages/ITDashboard'));
-const ITSettings = lazy(() => import('./tenant/pages/ITSettings'));
+import ITDashboard from './tenant/pages/ITDashboard';
+import ITSettings from './tenant/pages/ITSettings';
 
-const ITNotifications = lazy(() => import('./tenant/pages/ITNotifications'));
+import ITNotifications from './tenant/pages/ITNotifications';
 
-const HolidayCalendar = lazy(() => import('./tenant/pages/HolidayCalendar'));
-const TeamCalendar = lazy(() => import('./tenant/pages/TeamCalendar'));
-const LeaveManagement = lazy(() => import('./tenant/pages/LeaveManagement'));
-const DoctorAvailability = lazy(() => import('./tenant/pages/DoctorAvailability'));
+import HolidayCalendar from './tenant/pages/HolidayCalendar';
+import TeamCalendar from './tenant/pages/TeamCalendar';
+import LeaveManagement from './tenant/pages/LeaveManagement';
+import DoctorAvailability from './tenant/pages/DoctorAvailability';
 import TenantProtectedRoute from './tenant/TenantProtectedRoute';
 import PermissionRoute from './tenant/PermissionRoute';
 import { TenantAuthProvider, useTenantAuth } from './tenant/TenantAuthContext';
 
 /* Patient */
 import PatientLayout from './patient/PatientLayout';
-const PatientDashboard = lazy(() => import('./patient/pages/PatientDashboard'));
-const PatientAppointments = lazy(() => import('./patient/pages/PatientAppointments'));
-const PatientHealth = lazy(() => import('./patient/pages/PatientHealth'));
-const PatientPayments = lazy(() => import('./patient/pages/PatientPayments'));
-const PatientEmergency = lazy(() => import('./patient/pages/PatientEmergency'));
-const PatientVideoCall = lazy(() => import('./patient/pages/PatientVideoCall'));
-const PatientNotifications = lazy(() => import('./patient/pages/PatientNotifications'));
-const PatientShareRecords = lazy(() => import('./patient/pages/PatientShareRecords'));
-const PatientConsents = lazy(() => import('./patient/pages/PatientConsents'));
-const PatientReviews = lazy(() => import('./patient/pages/PatientReviews'));
-const PatientActivityLog = lazy(() => import('./patient/pages/PatientActivityLog'));
-const PatientProfile = lazy(() => import('./patient/pages/PatientProfile'));
-const PatientDependents = lazy(() => import('./patient/pages/PatientDependents'));
-const PatientConsultationDetail = lazy(() => import('./patient/pages/PatientConsultationDetail'));
-const SharedRecordView = lazy(() => import('./patient/pages/SharedRecordView'));
-const PatientLogin = lazy(() => import('./patient/pages/PatientLogin'));
+import PatientDashboard from './patient/pages/PatientDashboard';
+import PatientAppointments from './patient/pages/PatientAppointments';
+import PatientHealth from './patient/pages/PatientHealth';
+import PatientPayments from './patient/pages/PatientPayments';
+import PatientEmergency from './patient/pages/PatientEmergency';
+import PatientVideoCall from './patient/pages/PatientVideoCall';
+import PatientNotifications from './patient/pages/PatientNotifications';
+import PatientShareRecords from './patient/pages/PatientShareRecords';
+import PatientConsents from './patient/pages/PatientConsents';
+import PatientReviews from './patient/pages/PatientReviews';
+import PatientActivityLog from './patient/pages/PatientActivityLog';
+import PatientProfile from './patient/pages/PatientProfile';
+import PatientDependents from './patient/pages/PatientDependents';
+import PatientConsultationDetail from './patient/pages/PatientConsultationDetail';
+import SharedRecordView from './patient/pages/SharedRecordView';
+import PatientLogin from './patient/pages/PatientLogin';
 import { PatientAuthProvider } from './patient/PatientAuthContext';
 
 /* Public Career Portal */
-const Careers = lazy(() => import('./pages/Careers'));
-const JobDetail = lazy(() => import('./pages/JobDetail'));
+import Careers from './pages/Careers';
+import JobDetail from './pages/JobDetail';
 
 const ROLE_DASHBOARDS = {
   doctor: '/clinic/doctor-dashboard',
@@ -172,27 +165,9 @@ function ClinicIndex() {
   return <ClinicDashboard />;
 }
 
-/** Shown while a route's code-split chunk downloads. */
-function RouteFallback() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
-      <div
-        className="w-8 h-8 rounded-full border-2 border-neutral-200 border-t-neutral-500 animate-spin"
-        role="status"
-        aria-label="Loading page"
-      />
-    </div>
-  );
-}
-
 export default function App() {
   return (
     <BrowserRouter>
-      {/* Every navigation starts at the top — window and portal scroll shells */}
-      <ScrollToTop />
-      {/* Every page below is code-split, so the router needs a boundary to render
-          while a route's chunk downloads. */}
-      <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Landing page — fully standalone, no MainLayout */}
         <Route index element={<LandingPage />} />
@@ -234,10 +209,7 @@ export default function App() {
           {/* Protected platform routes */}
           <Route element={<PlatformProtectedRoute><PlatformLayout /></PlatformProtectedRoute>}>
             <Route index element={<Dashboard />} />
-            <Route path="profile" element={<PlatformMyProfile />} />
             <Route path="tenants" element={<Tenants />} />
-            {/* Must precede tenants/:slug, or "new" is read as a tenant slug. */}
-            <Route path="tenants/new" element={<TenantCreate />} />
             <Route path="tenants/:slug" element={<TenantDetail />} />
             <Route path="plans" element={<Plans />} />
             <Route path="promotions" element={<Promotions />} />
@@ -251,7 +223,6 @@ export default function App() {
             <Route path="dental-scan-analytics" element={<DentalScanAnalytics />} />
             <Route path="job-portal" element={<JobPortalAnalytics />} />
             <Route path="monitoring" element={<SystemMonitoring />} />
-            <Route path="contact-messages" element={<ContactMessages />} />
           </Route>
         </Route>
 
@@ -331,9 +302,7 @@ export default function App() {
             <Route path="analytics" element={<PermissionRoute requiredPermissions={['clinicAnalytics:view']}><AnalyticsDashboard /></PermissionRoute>} />
             <Route path="branch-monitor" element={<PermissionRoute requiredPermissions={['branch:read']}><BranchMonitor /></PermissionRoute>} />
             <Route path="qr-code" element={<ClinicQRCode />} />
-            <Route path="profile" element={<MyProfile />} />
             <Route path="settings" element={<PermissionRoute requiredPermissions={['clinic:update']}><ClinicSettings /></PermissionRoute>} />
-            <Route path="subscription" element={<PermissionRoute requiredPermissions={['subscription:read']}><Subscription /></PermissionRoute>} />
             <Route path="booking-policy" element={<PermissionRoute requiredPermissions={['clinic:update']}><BookingPolicySettings /></PermissionRoute>} />
             {/* Job Portal */}
             <Route path="jobs" element={<PermissionRoute requiredPermissions={['job:read']}><JobPortalDashboard /></PermissionRoute>} />
@@ -365,7 +334,6 @@ export default function App() {
         <Route path="shared/:token" element={<SharedRecordView />} />
 
       </Routes>
-        </Suspense>
     </BrowserRouter>
   );
 }

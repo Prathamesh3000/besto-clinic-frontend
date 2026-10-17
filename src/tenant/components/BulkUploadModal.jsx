@@ -188,36 +188,6 @@ export default function BulkUploadModal({ open, onClose, entityName, columns, on
   };
 
   // ─── Error report download ─────────────────────
-  /**
-   * OPD numbers issued by this import, if the backend assigned any.
-   *
-   * Only the patient import returns these - doctors, staff and inventory have no
-   * OPD number - so everything below renders conditionally on the list being
-   * non-empty rather than on which entity is being imported.
-   */
-  const opdIssued = (importResult?.created || []).filter((r) => r?.opdNumber);
-
-  /**
-   * Download the name -> OPD number mapping for this import.
-   *
-   * A clinic migrating its register needs this to write the new numbers back
-   * onto physical files; re-deriving it by searching each patient by hand is not
-   * realistic for a few hundred rows.
-   */
-  const downloadOpdList = () => {
-    if (opdIssued.length === 0) return;
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const csv = 'OPD Number,Name,Phone\n'
-      + opdIssued.map((r) => [r.opdNumber, r.name, r.phone].map(esc).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${entityName.toLowerCase()}_opd_numbers.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const downloadErrorReport = () => {
     const allErrors = [
       ...rowErrors,
@@ -419,12 +389,6 @@ export default function BulkUploadModal({ open, onClose, entityName, columns, on
                 <div>
                   <p className="text-lg font-bold text-emerald-700">{importResult.successCount}</p>
                   <p className="text-xs text-emerald-600">Successfully imported</p>
-                  {opdIssued.length > 0 && (
-                    <p className="text-xs text-emerald-700 font-medium mt-0.5">
-                      OPD {opdIssued[0].opdNumber}
-                      {opdIssued.length > 1 ? ` – ${opdIssued[opdIssued.length - 1].opdNumber}` : ''}
-                    </p>
-                  )}
                 </div>
               </div>
             )}
@@ -465,31 +429,23 @@ export default function BulkUploadModal({ open, onClose, entityName, columns, on
           )}
 
           {/* Actions */}
-          <div className="flex items-center justify-between gap-4 pt-2">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              {opdIssued.length > 0 && (
-                <button
-                  onClick={downloadOpdList}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:text-emerald-700 transition"
-                >
-                  <Download className="h-3.5 w-3.5" /> Download OPD Numbers
-                </button>
-              )}
-              {allErrors.length > 0 && (
-                <button
-                  onClick={downloadErrorReport}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700 transition"
-                >
-                  <Download className="h-3.5 w-3.5" /> Download Error Report
-                </button>
-              )}
+          <div className="flex items-center justify-between pt-2">
+            {allErrors.length > 0 && (
+              <button
+                onClick={downloadErrorReport}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700 transition"
+              >
+                <Download className="h-3.5 w-3.5" /> Download Error Report
+              </button>
+            )}
+            <div className="ml-auto">
+              <button
+                onClick={handleClose}
+                className="px-5 py-2 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-sm transition"
+              >
+                Done
+              </button>
             </div>
-            <button
-              onClick={handleClose}
-              className="shrink-0 px-5 py-2 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-sm transition"
-            >
-              Done
-            </button>
           </div>
         </div>
       );

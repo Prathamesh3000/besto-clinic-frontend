@@ -4,13 +4,12 @@ import {
   Bell, CalendarDays, CreditCard, AlertTriangle, Clock, ScanLine,
   CheckCheck, Check, Inbox, BellOff, Video, Siren, MessageCircle,
   PhoneMissed, Sparkles, ChevronRight, Radio,
-  Zap, RefreshCw, Activity, ArrowRight, PhoneIncoming, Pill,
+  Zap, RefreshCw, Activity, ArrowRight, PhoneIncoming,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Pagination, ErrorAlert } from '../../platform/components/shared';
 import { listNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } from '../api';
 import { initSocket, getSocket, onUnreadCount, offUnreadCount, requestUnreadCount } from '../../lib/socket';
-import { resolvePatientNotificationLink } from '../../lib/notificationLink';
 
 // ═══════════════════════════════════════════════════════════════
 // Helpers
@@ -68,7 +67,6 @@ const TYPE_CONFIG = {
   chat_message: { icon: MessageCircle, bg: 'bg-violet-50',   text: 'text-violet-600',  stripe: 'bg-violet-500',   label: 'Message' },
   emergency:    { icon: Siren,         bg: 'bg-rose-50',     text: 'text-rose-600',    stripe: 'bg-rose-500',     label: 'Emergency' },
   alert:        { icon: AlertTriangle, bg: 'bg-amber-50',    text: 'text-amber-600',   stripe: 'bg-amber-500',    label: 'Alert' },
-  prescription: { icon: Pill,          bg: 'bg-cyan-50',     text: 'text-cyan-600',    stripe: 'bg-cyan-500',     label: 'Prescription' },
 };
 
 function getTypeConfig(type) {
@@ -86,7 +84,6 @@ const FILTER_CHIPS = [
   { key: 'reminder',    label: 'Reminders',    icon: Clock,         types: ['reminder'] },
   { key: 'payment',     label: 'Payments',     icon: CreditCard,    types: ['payment'] },
   { key: 'dental_scan', label: 'Dental Scans', icon: ScanLine,      types: ['dental_scan'] },
-  { key: 'prescription', label: 'Prescriptions', icon: Pill,        types: ['prescription'] },
 ];
 
 // ─── Missed call detection ──
@@ -125,9 +122,7 @@ export default function PatientNotifications() {
   const fetchNotifications = useCallback(async () => {
     try {
       const params = { page, limit: 15 };
-      // The API filters on isRead; `unread` was never a parameter it understood,
-      // so the chip silently returned everything.
-      if (activeChip === 'unread') params.isRead = false;
+      if (activeChip === 'unread') params.unread = true;
       else if (activeChipMeta.types?.length) {
         params.type = activeChipMeta.types.join(',');
       }
@@ -226,9 +221,25 @@ export default function PatientNotifications() {
 
   const isUnread = (notification) => !notification.read && !notification.isRead;
 
+  const resolveDeepLink = (n) => {
+    const d = n?.data || n?.metadata || {};
+    switch (n?.type) {
+      case 'video_call':
+        return d.sessionId ? `/patient/video/${d.sessionId}` : d.appointmentId ? `/patient/video/${d.appointmentId}` : '/patient/appointments';
+      case 'chat_message':
+        return d.sessionId ? `/patient/video/${d.sessionId}` : '/patient/appointments';
+      case 'emergency':  return '/patient/emergency';
+      case 'appointment':
+      case 'reminder':   return '/patient/appointments';
+      case 'payment':    return '/patient/payments';
+      case 'dental_scan':return '/patient/health';
+      default:           return null;
+    }
+  };
+
   const handleNotificationClick = async (n) => {
     const id = n._id || n.id;
-    const target = resolvePatientNotificationLink(n);
+    const target = resolveDeepLink(n);
     if (isUnread(n) && id) handleMarkRead(id).catch(() => {});
     if (target) navigate(target);
   };
@@ -546,7 +557,7 @@ function StatTile({ label, value, highlight }) {
 // CategoryTiles — quick type filter
 // ═══════════════════════════════════════════════════════════════
 
-const CATEGORY_ORDER = ['appointment', 'reminder', 'prescription', 'payment', 'video_call', 'chat_message', 'dental_scan', 'emergency', 'alert'];
+const CATEGORY_ORDER = ['appointment', 'reminder', 'payment', 'video_call', 'chat_message', 'dental_scan', 'emergency', 'alert'];
 
 function CategoryTiles({ counts, activeChip, onSelect }) {
   // Map type → chip key

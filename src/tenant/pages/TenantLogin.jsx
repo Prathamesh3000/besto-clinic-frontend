@@ -6,7 +6,6 @@ import {
   Building2, Eye, EyeOff, Lock, ArrowRight, ArrowLeft, CalendarDays,
   Users, Stethoscope, Mail, Loader2, Heart,
 } from 'lucide-react';
-import ClinicSuspendedDialog from '../../components/common/ClinicSuspendedDialog';
 import { resolveAssetUrl } from '../../lib/assetUrl';
 
 const CAPABILITIES = [
@@ -32,9 +31,6 @@ export default function TenantLogin() {
   const [clinicCode, setClinicCode] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
-  // A suspended clinic is not a credential problem, so it gets a blocking dialog
-  // carrying the product owner's reason rather than the inline error line.
-  const [suspended, setSuspended] = useState(null);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState({});
   const { login, loginByClinicId, lookupEmail, isAuthenticated, user: authUser, loading: authLoading } = useTenantAuth();
@@ -75,8 +71,7 @@ export default function TenantLogin() {
       const userData = await login(email, password, clinicCode);
       redirectByRole(userData, navigate);
     } catch (err) {
-      if (err.code === 'CLINIC_SUSPENDED') setSuspended(err);
-      else setError(err.message || 'Invalid credentials or clinic not found');
+      setError(err.message || 'Invalid credentials or clinic not found');
     } finally {
       setLoading(false);
     }
@@ -142,8 +137,7 @@ export default function TenantLogin() {
       const userData = await loginByClinicId(email, password, selectedClinic.clinicId);
       redirectByRole(userData, navigate);
     } catch (err) {
-      if (err.code === 'CLINIC_SUSPENDED') setSuspended(err);
-      else setError(err.message || 'Invalid credentials');
+      setError(err.message || 'Invalid credentials');
     } finally {
       setLoading(false);
     }
@@ -477,14 +471,14 @@ export default function TenantLogin() {
         <div className="relative flex flex-col justify-between p-12 xl:p-16 w-full">
           {/* Logo */}
           <div>
-            <Link to="/" aria-label="Go to BestoClinic home" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <div className="inline-flex items-center gap-3">
               <img
                 src="/platform_admin/logo/Besto Clinic Logo with name.svg"
                 alt="BestoClinic"
                 className="w-10 h-10"
               />
               <span className="text-xl font-bold font-display text-white">BestoClinic</span>
-            </Link>
+            </div>
           </div>
 
           {/* Center content */}
@@ -609,10 +603,6 @@ export default function TenantLogin() {
           </div>
         </div>
       </div>
-
-      {/* Access denied — clinic suspended by the product owner. Shared with the
-          patient login so both audiences get the same message and reason. */}
-      <ClinicSuspendedDialog error={suspended} onClose={() => setSuspended(null)} />
     </div>
   );
 }

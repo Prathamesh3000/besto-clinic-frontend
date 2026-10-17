@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { lookupEmail, tenantLoginByClinicId } from '../../tenant/api';
 import SEO from '../../components/common/SEO';
-import ClinicSuspendedDialog from '../../components/common/ClinicSuspendedDialog';
 
 const STAFF_ROLES = [
   'admin', 'manager', 'department_manager', 'doctor', 'receptionist',
@@ -33,7 +32,6 @@ export default function PatientLogin() {
   const [selectedClinic, setSelectedClinic] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [suspended, setSuspended] = useState(null);
 
   // Auto-redirect if already authenticated as patient
   useEffect(() => {
@@ -123,10 +121,7 @@ export default function PatientLogin() {
 
       navigate('/patient', { replace: true });
     } catch (err) {
-      // A suspended clinic is not a credential failure — show the reason instead
-      // of "invalid email or password", which would send the patient in circles.
-      if (err.code === 'CLINIC_SUSPENDED') setSuspended(err);
-      else setError(err.message || 'Invalid email or password');
+      setError(err.message || 'Invalid email or password');
     } finally {
       setLoading(false);
     }
@@ -167,7 +162,7 @@ export default function PatientLogin() {
           />
 
           <div className="relative flex flex-col justify-between p-12 xl:p-16 w-full">
-            <Link to="/" aria-label="Go to BestoClinic home" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <div className="inline-flex items-center gap-3">
               <img src="/platform_admin/logo/Besto Clinic Logo with name.svg" alt="BestoClinic" className="w-10 h-10" />
               <div>
                 <span className="text-xl font-bold font-display text-white">BestoClinic</span>
@@ -175,7 +170,7 @@ export default function PatientLogin() {
                   Patient
                 </span>
               </div>
-            </Link>
+            </div>
 
             <div className="flex-1 flex flex-col justify-center max-w-md">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 backdrop-blur-sm text-xs font-medium text-emerald-200 border border-white/8 mb-6 w-fit">
@@ -461,9 +456,6 @@ export default function PatientLogin() {
           </div>
         </div>
       </div>
-
-      {/* Same dialog the staff login uses — one message for both audiences. */}
-      <ClinicSuspendedDialog error={suspended} onClose={() => setSuspended(null)} />
     </>
   );
 }

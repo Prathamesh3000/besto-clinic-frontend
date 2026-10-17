@@ -4,7 +4,6 @@ import { Mail, Phone, MapPin, MessageSquare, CheckCircle2, ArrowRight } from 'lu
 import SEO from '../components/common/SEO';
 import Btn from '../components/common/Btn';
 import { EASE, VP } from '../components/common/designSystem';
-import { sendContactMessage } from '../lib/contactApi'
 
 const CONTACT_INFO = [
   { icon: Mail, label: 'Email Us', value: 'hello@bestoclinic.com', href: 'mailto:hello@bestoclinic.com', description: 'Our team typically responds within 2 hours' },
@@ -15,8 +14,6 @@ const CONTACT_INFO = [
 
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -25,30 +22,12 @@ export default function Contact() {
   });
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (loading) return;
-
-    setLoading(true);
-    setError('');
-
-    try {
-      await sendContactMessage(form);
-      setSubmitted(true);
-      setForm({ name: '', email: '', subject: '', message: '' });
-    } catch (err) {
-      setError(
-        err.errors?.join(', ') ||
-        err.message ||
-        'Failed to send message. Please try again.'
-      );
-    } finally {
-      setLoading(false);
-    }
+    setSubmitted(true);
   };
 
   return (
@@ -168,20 +147,8 @@ export default function Contact() {
                       placeholder="Tell us how we can help..."
                     />
                   </div>
-                  {error && (
-                    <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                      {error}
-                    </p>
-                  )}
-
-                  <Btn type="submit" className="w-full" disabled={loading}>
-                    {loading ? (
-                      'Sending...'
-                    ) : (
-                      <>
-                        Send Message <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
-                    )}
+                  <Btn type="submit" className="w-full">
+                    Send Message <ArrowRight className="w-4 h-4 ml-2" />
                   </Btn>
                 </form>
               )}

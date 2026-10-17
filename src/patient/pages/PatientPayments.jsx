@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Receipt, FileText, Wallet, TrendingUp, TrendingDown,
@@ -11,7 +11,6 @@ import {
   getPatientFinancialSummary, getPatientLedger, getPatientCreditNotes,
 } from '../api';
 import { useSafePatientAuth } from '../../hooks/useSafeAuth';
-import { useDeepLinkTarget, DEEP_LINK_HIGHLIGHT } from '../../lib/useDeepLinkTarget';
 import { Pagination } from '../../platform/components/shared.jsx';
 import { stripDrPrefix } from '../../utils/doctorName';
 
@@ -176,20 +175,6 @@ export default function PatientPayments() {
   }, [fetchSummary, fetchInvoices, fetchLedger, fetchCredits]);
 
   useEffect(() => { setInvoicePage(1); }, [invoiceView]);
-
-  // deep link from a notification — ?invoice=<id>
-  const highlightInvoiceId = useDeepLinkTarget('invoice', !invoicesLoading);
-  const widenedInvoiceView = useRef(false);
-
-  // A linked invoice may be filtered out by the current tab (a paid one while
-  // "Outstanding" is selected), so widen to "All" once before giving up.
-  useEffect(() => {
-    if (!highlightInvoiceId || invoicesLoading) return;
-    if (invoices.some((i) => i._id === highlightInvoiceId)) return;
-    if (widenedInvoiceView.current || invoiceView === 'all') return;
-    widenedInvoiceView.current = true;
-    setInvoiceView('all');
-  }, [highlightInvoiceId, invoicesLoading, invoices, invoiceView]);
 
   /* ── Actions ── */
 
@@ -467,10 +452,7 @@ export default function PatientPayments() {
               return (
                 <div
                   key={inv._id}
-                  id={`invoice-${inv._id}`}
-                  className={`rounded-xl bg-neutral-50 border border-neutral-100 hover:bg-neutral-100/50 hover:border-neutral-200 transition-colors overflow-hidden ${
-                    highlightInvoiceId === inv._id ? DEEP_LINK_HIGHLIGHT : ''
-                  }`}
+                  className="rounded-xl bg-neutral-50 border border-neutral-100 hover:bg-neutral-100/50 hover:border-neutral-200 transition-colors overflow-hidden"
                 >
                   <div className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                     {/* Invoice info */}

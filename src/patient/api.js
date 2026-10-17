@@ -415,36 +415,6 @@ export function refreshEmergencySession(sessionId) {
 }
 
 // ─── Dependent Management (Guardian) ─────────────────────────
-
-/** Upgrade a patient account to guardian. Requires a token refresh afterwards. */
-export function becomeGuardian(data) {
-  return request('/portal/become-guardian', { method: 'POST', body: data });
-}
-
-/**
- * Exchange the stored refresh token for a fresh access token.
- * Needed after a role change: the existing access token still carries the old
- * role, and route guards read the token, not the database.
- */
-export async function refreshAuthToken() {
-  const refreshToken = localStorage.getItem('tenant_refresh_token');
-  if (!refreshToken) throw new Error('Please sign in again to continue');
-
-  const res = await request('/auth/refresh', { method: 'POST', body: { refreshToken } });
-  const { accessToken, refreshToken: next } = res.data || {};
-  if (accessToken) localStorage.setItem('tenant_token', accessToken);
-  if (next) localStorage.setItem('tenant_refresh_token', next);
-
-  const stored = localStorage.getItem('tenant_user');
-  if (stored) {
-    try {
-      const user = JSON.parse(stored);
-      localStorage.setItem('tenant_user', JSON.stringify({ ...user, role: 'guardian' }));
-    } catch { /* leave the stored user alone if it isn't parseable */ }
-  }
-  return res;
-}
-
 export function listDependents() {
   return request('/portal/dependents');
 }

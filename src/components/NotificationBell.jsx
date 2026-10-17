@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell, CalendarDays, CreditCard, Settings, AlertTriangle, Clock,
-  CheckCheck, ExternalLink, Pill,
+  CheckCheck, ExternalLink,
 } from 'lucide-react';
 import { onNotification, offNotification, emitNotificationAck } from '../lib/socket';
 
@@ -13,7 +13,6 @@ const TYPE_CONFIG = {
   system:      { icon: Settings,     bg: 'bg-purple-50',     text: 'text-purple-600' },
   alert:       { icon: AlertTriangle, bg: 'bg-amber-50',     text: 'text-amber-600' },
   reminder:    { icon: Clock,        bg: 'bg-blue-50',       text: 'text-blue-600' },
-  prescription:{ icon: Pill,         bg: 'bg-teal-50',       text: 'text-teal-600' },
 };
 
 function getTypeConfig(type) {
@@ -33,12 +32,8 @@ function timeAgo(date) {
 
 /**
  * NotificationBell — bell icon with unread badge + dropdown panel.
- *
- * @param {(notification: object) => string|null} [resolveLink] maps a
- *   notification to the route it is about. Portals that don't pass one keep the
- *   old behaviour of opening the full notifications list.
  */
-export default function NotificationBell({ apiModule, viewAllPath, resolveLink }) {
+export default function NotificationBell({ apiModule, viewAllPath }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -186,12 +181,11 @@ export default function NotificationBell({ apiModule, viewAllPath, resolveLink }
                     }`}
                     onClick={() => {
                       if (unread) handleMarkRead(id);
-                      // Go to the thing the notification is about when the host
-                      // portal supplies a resolver; otherwise fall back to the
-                      // full notifications view, so tapping still does something.
+                      // Previously this only marked the item read, so tapping a
+                      // notification appeared to do nothing. Close the dropdown
+                      // and open the full notifications view.
                       setOpen(false);
-                      const target = resolveLink?.(notification) || viewAllPath;
-                      if (target) navigate(target);
+                      if (viewAllPath) navigate(viewAllPath);
                     }}
                   >
                     <div className={`p-1.5 rounded-lg shrink-0 self-start ${config.bg}`}>

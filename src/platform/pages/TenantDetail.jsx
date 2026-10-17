@@ -11,166 +11,8 @@ import {
 import {
   StatusBadge, TabBar, Modal, ConfirmDialog, Spinner, ErrorAlert,
 } from '../components/shared';
-import { ArrowLeft, Save, AlertTriangle, CreditCard, BarChart3, History, Settings, UserCog, CheckCircle, ImagePlus, Trash2, Briefcase, Coins, Plus, Info, ShieldOff, ShieldCheck, Sparkles, XCircle, SlidersHorizontal, RefreshCw, Pencil } from 'lucide-react';
+import { ArrowLeft, Save, AlertTriangle, CreditCard, BarChart3, History, Settings, UserCog, CheckCircle, ImagePlus, Trash2, Briefcase, Coins, Plus } from 'lucide-react';
 import { resolveAssetUrl } from '../../lib/assetUrl';
-
-/**
- * Audit-log rendering helpers.
- *
- * The entries are not flat strings: `performedBy` is `{ userId, role }` and
- * `before`/`after`/`metadata` are free-form Mixed objects. Rendering any of them
- * straight into JSX threw "Objects are not valid as a React child" and took the
- * whole Tenants screen down via the error boundary, which is why each one is
- * reduced to text here rather than interpolated directly.
- */
-
-const AUDIT_ACTIONS = {
-  tenant_created:       { label: 'Tenant created',        icon: Sparkles,          tone: 'blue',    blurb: 'The clinic was registered on the platform.' },
-  superadmin_assigned:  { label: 'Super admin assigned',  icon: UserCog,           tone: 'blue',    blurb: 'The clinic owner account was set or replaced.' },
-  tenant_activated:     { label: 'Tenant activated',      icon: ShieldCheck,       tone: 'green',   blurb: 'The clinic was switched on and staff could sign in.' },
-  tenant_suspended:     { label: 'Access suspended',      icon: ShieldOff,         tone: 'red',     blurb: 'Everyone at this clinic was blocked from signing in.' },
-  tenant_reactivated:   { label: 'Access restored',       icon: ShieldCheck,       tone: 'green',   blurb: 'The suspension was lifted and staff could sign in again.' },
-  tenant_cancelled:     { label: 'Subscription cancelled', icon: XCircle,          tone: 'red',     blurb: 'The clinic subscription was cancelled.' },
-  tenant_deleted:       { label: 'Tenant deleted',        icon: Trash2,            tone: 'red',     blurb: 'The clinic was removed from the platform.' },
-  features_updated:     { label: 'Features changed',      icon: SlidersHorizontal, tone: 'amber',   blurb: 'Which modules this clinic can use was changed.' },
-  usage_synced:         { label: 'Usage recounted',       icon: RefreshCw,         tone: 'neutral', blurb: 'Seat and storage counts were recalculated.' },
-  subscription_changed: { label: 'Subscription changed',  icon: CreditCard,        tone: 'amber',   blurb: 'The plan or billing terms changed.' },
-  tenant_updated:       { label: 'Details edited',        icon: Pencil,            tone: 'neutral', blurb: 'Clinic details were edited from the platform side.' },
-};
-
-const AUDIT_TONES = {
-  red:     { chip: 'bg-red-50 text-red-600',         rail: 'bg-red-200' },
-  green:   { chip: 'bg-emerald-50 text-emerald-600', rail: 'bg-emerald-200' },
-  blue:    { chip: 'bg-blue-50 text-blue-600',       rail: 'bg-blue-200' },
-  amber:   { chip: 'bg-amber-50 text-amber-600',     rail: 'bg-amber-200' },
-  neutral: { chip: 'bg-neutral-100 text-neutral-500', rail: 'bg-neutral-200' },
-};
-
-/** Field names as they appear in before/after, in words a non-engineer can read. */
-const AUDIT_FIELD_LABELS = {
-  status: 'Status', isActive: 'Active', suspendedAt: 'Suspended at', activatedAt: 'Activated at',
-  suspensionReason: 'Reason', plan: 'Plan', name: 'Name', email: 'Email',
-  maxDoctors: 'Doctor limit', maxStaff: 'Staff limit', maxBranches: 'Branch limit',
-  maxStorageMB: 'Storage (MB)', maxSmsPerMonth: 'SMS per month', smsEnabled: 'SMS',
-  teleHealthEnabled: 'TeleHealth', customBranding: 'Custom branding', apiAccess: 'API access',
-  prioritySupport: 'Priority support', advancedReports: 'Advanced reports',
-  whiteLabeling: 'White labeling', jobPortalEnabled: 'Job portal', jobPostingCredits: 'Job credits',
-  superAdminEmail: 'Super admin email',
-};
-
-function auditMeta(action) {
-  return AUDIT_ACTIONS[action] || {
-    label: String(action || 'Unknown action').replace(/_/g, ' '),
-    icon: Info, tone: 'neutral', blurb: '',
-  };
-}
-
-/** Relative time, so "2 weeks ago" lands before the reader parses a date. */
-function relativeTime(date) {
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return '';
-  const mins = Math.round((Date.now() - d.getTime()) / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
-  const days = Math.round(hrs / 24);
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
-  const months = Math.round(days / 30);
-  return `${months} month${months === 1 ? '' : 's'} ago`;
-}
-
-function dayHeading(date) {
-  const d = new Date(date);
-  const today = new Date();
-  const y = new Date(); y.setDate(today.getDate() - 1);
-  const same = (a, b) => a.toDateString() === b.toDateString();
-  if (same(d, today)) return 'Today';
-  if (same(d, y)) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-/** `performedBy` is an object; show the role with a short id rather than [object Object]. */
-function formatAuditActor(performedBy) {
-  if (!performedBy) return '—';
-  if (typeof performedBy === 'string') return performedBy;
-  const role = performedBy.role ? String(performedBy.role).replace(/_/g, ' ') : '';
-  const id = performedBy.userId ? String(performedBy.userId).slice(-6) : '';
-  return [role, id && `#${id}`].filter(Boolean).join(' ') || '—';
-}
-
-/** Render one value as text; objects and arrays become JSON, never JSX children. */
-function auditValue(v) {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'yes' : 'no';
-  // Mongo hands back real Date objects, which would otherwise fall into the
-  // object branch below and render as a quoted ISO string.
-  if (v instanceof Date) return v.toLocaleString();
-  if (typeof v === 'object') return JSON.stringify(v);
-  const str = String(v);
-  const asDate = /^\d{4}-\d{2}-\d{2}T/.test(str) ? new Date(str) : null;
-  return asDate && !Number.isNaN(asDate.getTime()) ? asDate.toLocaleString() : str;
-}
-
-/**
- * Flatten one level of nesting so a change inside a sub-object is reported as
- * that field, not as two enormous JSON blobs. `features_updated` stores the
- * entire feature set under a single `features` key, so without this the entry
- * renders the whole object twice and the reader has to diff it by eye.
- */
-function flattenAudit(obj, depth = 1) {
-  const out = {};
-  for (const [k, v] of Object.entries(obj || {})) {
-    const nested = v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
-    if (nested && depth > 0) {
-      for (const [k2, v2] of Object.entries(flattenAudit(v, depth - 1))) out[`${k}.${k2}`] = v2;
-    } else {
-      out[k] = v;
-    }
-  }
-  return out;
-}
-
-/** Last segment of a dotted path, in plain words. */
-function auditFieldLabel(path) {
-  const leaf = path.split('.').pop();
-  return AUDIT_FIELD_LABELS[leaf]
-    || leaf.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()).trim();
-}
-
-/**
- * Reduce before/after to the fields that actually changed, labelled in plain
- * words. Returns [{ label, from, to }] so the row can render them as chips
- * rather than dumping two raw snapshots.
- */
-function summariseAuditChange(entry) {
-  const before = flattenAudit(entry.before && typeof entry.before === 'object' ? entry.before : {});
-  const after = flattenAudit(entry.after && typeof entry.after === 'object' ? entry.after : {});
-  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-
-  const changes = keys
-    .filter((k) => auditValue(before[k]) !== auditValue(after[k]))
-    .map((k) => ({ label: auditFieldLabel(k), from: auditValue(before[k]), to: auditValue(after[k]) }));
-
-  if (changes.length === 0 && entry.metadata && typeof entry.metadata === 'object') {
-    return Object.entries(flattenAudit(entry.metadata)).slice(0, 4).map(([k, v]) => ({
-      label: auditFieldLabel(k), from: null, to: auditValue(v),
-    }));
-  }
-  return changes;
-}
-
-/** Group entries under Today / Yesterday / a date, preserving newest-first order. */
-function groupAuditByDay(entries) {
-  const groups = [];
-  for (const e of entries) {
-    const heading = dayHeading(e.createdAt);
-    const last = groups[groups.length - 1];
-    if (last && last.heading === heading) last.entries.push(e);
-    else groups.push({ heading, entries: [e] });
-  }
-  return groups;
-}
 
 export default function TenantDetail() {
   const { slug } = useParams();
@@ -939,107 +781,22 @@ export default function TenantDetail() {
       {/* ─── Audit Log Tab ──────────────────────────── */}
       {tab === 'audit' && (
         <div className="bg-white rounded-2xl border border-neutral-300/60 p-6">
-          <div className="flex items-start justify-between gap-4 mb-1">
-            <h3 className="font-semibold font-display text-neutral-900 flex items-center gap-2">
-              <History className="h-4 w-4" /> Audit Log
-            </h3>
-            <span className="text-xs text-neutral-900/40 shrink-0 pt-0.5">
-              {auditLog.length} {auditLog.length === 1 ? 'entry' : 'entries'} on this page
-            </span>
-          </div>
-
-          {/* What this log does and does not cover. Without this the log reads as
-              a complete activity trail, and a quiet log gets mistaken for a quiet
-              clinic rather than "nothing was done from the platform side". */}
-          <div className="flex gap-2.5 rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 mb-6">
-            <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-blue-900/70 leading-relaxed">
-              This records actions <span className="font-medium">you</span> take on this clinic from the
-              platform &mdash; suspending access, changing features, editing the subscription. Day-to-day
-              activity inside the clinic (appointments, patients, staff, its own settings) is not recorded here.
-            </p>
-          </div>
-
+          <h3 className="font-semibold font-display text-neutral-900 flex items-center gap-2 mb-6"><History className="h-4 w-4" /> Audit Log</h3>
           {auditLog.length > 0 ? (
-            <div className="space-y-6">
-              {groupAuditByDay(auditLog).map((group) => (
-                <div key={group.heading}>
-                  <p className="text-xs font-semibold text-neutral-900/40 uppercase tracking-wide mb-3">
-                    {group.heading}
-                  </p>
-                  <div className="space-y-2">
-                    {group.entries.map((entry, i) => {
-                      const meta = auditMeta(entry.action);
-                      const tone = AUDIT_TONES[meta.tone] || AUDIT_TONES.neutral;
-                      const ActionIcon = meta.icon;
-                      const changes = summariseAuditChange(entry);
-                      return (
-                        <div
-                          key={entry._id || `${group.heading}-${i}`}
-                          className="flex gap-3 rounded-xl border border-neutral-200/70 p-3.5 hover:bg-neutral-50/60 transition"
-                        >
-                          <div className={`h-8 w-8 rounded-lg grid place-items-center shrink-0 ${tone.chip}`}>
-                            <ActionIcon className="h-4 w-4" />
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-baseline justify-between gap-3">
-                              <p className="text-sm font-semibold text-neutral-900">{meta.label}</p>
-                              <span
-                                className="text-xs text-neutral-900/40 shrink-0"
-                                title={new Date(entry.createdAt).toLocaleString()}
-                              >
-                                {new Date(entry.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                            </div>
-
-                            {meta.blurb && (
-                              <p className="text-xs text-neutral-900/50 mt-0.5">{meta.blurb}</p>
-                            )}
-
-                            {entry.reason && (
-                              <p className="text-xs text-neutral-900/70 mt-1.5 rounded-lg bg-neutral-100/70 px-2.5 py-1.5">
-                                <span className="font-medium">Reason given:</span> {entry.reason}
-                              </p>
-                            )}
-
-                            {changes.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 mt-2">
-                                {changes.slice(0, 6).map((c) => (
-                                  <span
-                                    key={c.label}
-                                    className="inline-flex items-center gap-1 text-[11px] rounded-md bg-neutral-100 px-2 py-1 text-neutral-600"
-                                  >
-                                    <span className="text-neutral-900/45">{c.label}</span>
-                                    {c.from !== null && (
-                                      <>
-                                        <span className="line-through text-neutral-900/35">{c.from}</span>
-                                        <span className="text-neutral-900/30">&rarr;</span>
-                                      </>
-                                    )}
-                                    <span className="font-medium text-neutral-800">{c.to}</span>
-                                  </span>
-                                ))}
-                                {changes.length > 6 && (
-                                  <span className="text-[11px] text-neutral-900/40 px-1 py-1">
-                                    +{changes.length - 6} more
-                                  </span>
-                                )}
-                              </div>
-                            )}
-
-                            <p className="text-xs text-neutral-900/35 mt-2">
-                              by {formatAuditActor(entry.performedBy)} &middot; {relativeTime(entry.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
+            <div className="space-y-4">
+              {auditLog.map((entry, i) => (
+                <div key={entry._id || i} className="flex gap-4 border-l-2 border-neutral-300/60 pl-4 py-2">
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-neutral-900">{entry.action || entry.event}</p>
+                    <p className="text-xs text-neutral-900/50">{entry.details || entry.description || ''}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-xs text-neutral-900/40">{new Date(entry.createdAt || entry.timestamp).toLocaleString()}</p>
+                    <p className="text-xs text-neutral-900/40">{entry.actor || entry.performedBy || '—'}</p>
                   </div>
                 </div>
               ))}
-
-              <div className="flex justify-center gap-2 pt-2">
+              <div className="flex justify-center gap-2 pt-4">
                 <button onClick={() => setAuditPage((p) => Math.max(1, p - 1))} disabled={auditPage <= 1} className="px-3 py-1.5 text-xs border rounded-lg disabled:opacity-40">
                   Prev
                 </button>
@@ -1050,13 +807,7 @@ export default function TenantDetail() {
               </div>
             </div>
           ) : (
-            <div className="text-center py-10">
-              <History className="h-8 w-8 text-neutral-300 mx-auto mb-3" />
-              <p className="text-sm font-medium text-neutral-900/60">Nothing recorded yet</p>
-              <p className="text-xs text-neutral-900/40 mt-1 max-w-sm mx-auto">
-                Entries appear here once you suspend, activate, or change the plan or features of this clinic.
-              </p>
-            </div>
+            <p className="text-sm text-neutral-900/40 text-center py-8">No audit entries</p>
           )}
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Pill, Activity, FolderOpen, ChevronDown, CheckCircle2,
@@ -11,7 +11,6 @@ import {
   getDailyCareSchedule, enablePrescriptionReminders, disablePrescriptionReminders,
 } from '../api';
 import { useSafePatientAuth } from '../../hooks/useSafeAuth';
-import { useDeepLinkTarget, DEEP_LINK_HIGHLIGHT } from '../../lib/useDeepLinkTarget';
 import { Pagination } from '../../platform/components/shared.jsx';
 import { stripDrPrefix } from '../../utils/doctorName';
 
@@ -81,9 +80,6 @@ export default function PatientHealth() {
   const [rxPage, setRxPage]         = useState(1);
   const [rxTotal, setRxTotal]       = useState(0);
   const [openRx, setOpenRx]         = useState(null);
-  // deep link from a notification — ?prescription=<id>
-  const highlightRxId = useDeepLinkTarget('prescription', !rxLoading);
-  const widenedRxView = useRef(false);
 
   // treatment records
   const [recs, setRecs]             = useState([]);
@@ -105,19 +101,6 @@ export default function PatientHealth() {
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
-
-  // A linked prescription is often no longer "active", which is the default
-  // filter — widen to "all" once, then expand it so the meds are visible.
-  useEffect(() => {
-    if (!highlightRxId || rxLoading) return;
-    if (rxList.some((rx) => rx._id === highlightRxId)) {
-      setOpenRx(highlightRxId);
-      return;
-    }
-    if (widenedRxView.current || rxView === 'all') return;
-    widenedRxView.current = true;
-    setRxView('all');
-  }, [highlightRxId, rxLoading, rxList, rxView]);
 
   /* ── Fetchers ── */
 
@@ -430,10 +413,7 @@ export default function PatientHealth() {
                   return (
                     <div
                       key={rx._id}
-                      id={`prescription-${rx._id}`}
-                      className={`rounded-xl bg-neutral-50 border border-neutral-100 overflow-hidden hover:bg-neutral-100/50 transition-colors ${
-                        highlightRxId === rx._id ? DEEP_LINK_HIGHLIGHT : ''
-                      }`}
+                      className="rounded-xl bg-neutral-50 border border-neutral-100 overflow-hidden hover:bg-neutral-100/50 transition-colors"
                     >
                       <div className="px-4 py-3 flex items-start gap-3">
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shrink-0 mt-0.5">

@@ -423,10 +423,7 @@ export function enhancedScannerReducer(ctx, event) {
         state: SCANNER_STATES.TRANSITION,
       };
 
-    // Braced: `nextIndex` is a lexical declaration, so without a block its binding
-    // is scoped to the whole switch and is visible (in the temporal dead zone) to
-    // every sibling case.
-    case SCANNER_EVENTS.TRANSITION_DONE: {
+    case SCANNER_EVENTS.TRANSITION_DONE:
       if (ctx.state !== SCANNER_STATES.TRANSITION) return newCtx;
 
       const nextIndex = ctx.currentPositionIndex + 1;
@@ -449,7 +446,6 @@ export function enhancedScannerReducer(ctx, event) {
         validationFeedback: null,
         positionStartTime: Date.now(),
       };
-    }
 
     case SCANNER_EVENTS.ALL_POSITIONS_COMPLETE:
       return {

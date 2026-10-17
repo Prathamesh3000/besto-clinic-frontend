@@ -1,5 +1,5 @@
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
-import { IndianRupee, CalendarDays, Users, AlertTriangle, TrendingUp, TrendingDown, UserPlus, Repeat } from 'lucide-react';
+import { IndianRupee, CalendarDays, Users, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
 import { StatCardsSkeleton } from './skeletons';
 
 const formatCurrency = (n) => '₹' + (n || 0).toLocaleString('en-IN');
@@ -47,28 +47,6 @@ const CARDS = [
       return n ? `+${n} new this month` : 'No new patients this month';
     },
     sparkKey: 'patients',
-  },
-  {
-    key: 'newOpd',
-    icon: UserPlus,
-    label: 'New OPD',
-    color: '#0D9488',
-    iconBg: 'bg-teal-50',
-    iconText: 'text-teal-600',
-    getValue: (s) => s?.patients?.newOpd ?? 0,
-    getTrend: () => null,
-    getSubtitle: () => 'First visit today',
-  },
-  {
-    key: 'oldOpd',
-    icon: Repeat,
-    label: 'Old OPD',
-    color: '#6366F1',
-    iconBg: 'bg-indigo-50',
-    iconText: 'text-indigo-600',
-    getValue: (s) => s?.patients?.oldOpd ?? 0,
-    getTrend: () => null,
-    getSubtitle: () => 'Returning today',
   },
   {
     key: 'noshow',

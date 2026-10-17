@@ -1,6 +1,6 @@
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useSafePlatformAuth } from '../hooks/useSafeAuth';
 import { GlobalSearchOverlay, GlobalSearchTrigger, useGlobalSearch } from '../components/GlobalSearch';
 import { getPlatformSearchConfig } from './globalSearchConfig';
@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Building2, CreditCard, Tag,
   ToggleLeft, Users, ChevronLeft, LogOut, Menu,
   DollarSign, BarChart3, Wrench, Search, Bell, Activity,
-  ChevronDown, Settings, User, Monitor, ScanLine, Briefcase, Mail,
+  ChevronDown, Settings, User, Monitor, ScanLine, Briefcase,
 } from 'lucide-react';
 
 const navGroups = [
@@ -23,7 +23,6 @@ const navGroups = [
     items: [
       { to: '/platform/tenants', icon: Building2, label: 'Tenants' },
       { to: '/platform/plans', icon: CreditCard, label: 'Plans' },
-      { to: '/platform/contact-messages', icon: Mail, label: 'Contact Messages' },
       { to: '/platform/custom-plan-builder', icon: Wrench, label: 'Plan Builder' },
     ],
   },
@@ -123,10 +122,10 @@ export default function PlatformLayout() {
       {/* Logo */}
       <div className="flex items-center justify-between px-5 py-5 border-b border-white/8">
         {(!collapsed || mobile) && (
-          <Link to="/" aria-label="Go to BestoClinic home" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+          <div className="flex items-center gap-2.5">
             <img src="/platform_admin/logo/Besto Clinic Logo.svg" alt="BestoClinic" className="w-8 h-8" />
             <span className="text-base font-bold font-display tracking-tight">BestoClinic</span>
-          </Link>
+          </div>
         )}
         <button
           onClick={() => mobile ? setMobileOpen(false) : setCollapsed(!collapsed)}
@@ -258,11 +257,11 @@ export default function PlatformLayout() {
                     <p className="text-xs text-neutral-900/40 truncate">{user?.email}</p>
                   </div>
                   <div className="py-1">
-                    <button
-                      onClick={() => { setProfileOpen(false); navigate('/platform/profile'); }}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900/70 hover:bg-neutral-100 transition-colors"
-                    >
-                      <User className="h-4 w-4" /> My Profile
+                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900/70 hover:bg-neutral-100 transition-colors">
+                      <User className="h-4 w-4" /> Profile
+                    </button>
+                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900/70 hover:bg-neutral-100 transition-colors">
+                      <Settings className="h-4 w-4" /> Settings
                     </button>
                   </div>
                   <div className="border-t border-neutral-300/40 pt-1">
@@ -280,7 +279,7 @@ export default function PlatformLayout() {
         </header>
 
         {/* Page content */}
-        <main data-scroll-root className="flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>

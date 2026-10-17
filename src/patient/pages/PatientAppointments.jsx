@@ -13,7 +13,6 @@ import {
   rescheduleAppointment, confirmAttendance, getPortalDashboard,
 } from '../api';
 import { useSafePatientAuth } from '../../hooks/useSafeAuth';
-import { useDeepLinkTarget, DEEP_LINK_HIGHLIGHT } from '../../lib/useDeepLinkTarget';
 import { Modal, ConfirmDialog, Pagination } from '../../platform/components/shared';
 import BookingWizardModal from '../components/BookingWizardModal';
 import BookingIntentHub from '../components/BookingIntentHub';
@@ -166,20 +165,6 @@ export default function PatientAppointments() {
 
   // toast
   const [toast, setToast] = useState(null);
-
-  // deep link from a notification — ?appointment=<id>
-  const highlightId = useDeepLinkTarget('appointment', !loading);
-  const triedViews = useRef([]);
-
-  // The list is server-filtered per view, so a linked appointment may sit in a
-  // tab we're not on. Walk the tabs until it turns up (or we run out).
-  useEffect(() => {
-    if (!highlightId || loading) return;
-    if (items.some((a) => a._id === highlightId)) return;
-    if (!triedViews.current.includes(view)) triedViews.current.push(view);
-    const next = ['upcoming', 'past', 'cancelled'].find((v) => !triedViews.current.includes(v));
-    if (next) setView(next);
-  }, [highlightId, loading, items, view]);
 
   /* ── fetch ────────────────────────────────────── */
 
@@ -933,7 +918,6 @@ export default function PatientAppointments() {
                   return (
                     <motion.div
                       key={appt._id}
-                      id={`appointment-${appt._id}`}
                       layout
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -941,7 +925,7 @@ export default function PatientAppointments() {
                         isActive
                           ? 'hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5'
                           : 'opacity-80'
-                      } ${highlightId === appt._id ? DEEP_LINK_HIGHLIGHT : ''}`}
+                      }`}
                     >
                       <div className="p-4 sm:p-5">
                         <div className="flex gap-4">

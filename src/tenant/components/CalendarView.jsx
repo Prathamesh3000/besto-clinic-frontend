@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useContext, createContext } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay } from 'date-fns';
 import enUS from 'date-fns/locale/en-US';
@@ -226,26 +226,6 @@ function CustomToolbar({ label, onNavigate, onView, view, date, toolbarExtra, ag
   );
 }
 
-/**
- * Carries the toolbar's extra props without changing the toolbar's identity.
- * react-big-calendar remounts the toolbar whenever `components.toolbar` changes,
- * so the component below is defined once at module level and pulls current
- * values from context instead of receiving them as props.
- */
-const ToolbarExtrasContext = createContext({});
-
-function ToolbarWithExtras(props) {
-  const { toolbarExtra, agendaLength, onAgendaRangeChange } = useContext(ToolbarExtrasContext);
-  return (
-    <CustomToolbar
-      {...props}
-      toolbarExtra={toolbarExtra}
-      agendaLength={agendaLength}
-      onAgendaRangeChange={onAgendaRangeChange}
-    />
-  );
-}
-
 // ─── Scroll-to-time default ───────────────────
 function getScrollToTime() {
   const now = new Date();
@@ -336,25 +316,20 @@ export default function CalendarView({
       `${localizer.format(start, 'h:mm a', culture)} – ${localizer.format(end, 'h:mm a', culture)}`,
   }), []);
 
-  // Toolbar extras travel by context, not by props.
-  //
-  // react-big-calendar remounts the toolbar whenever the component identity in
-  // `components` changes, so the identity must be constant — which previously
-  // meant stashing the values in a ref and writing that ref during render.
-  // Context keeps the identity fixed (ToolbarWithExtras is module-level) while
-  // still delivering current values, so no ref write is needed. Moving the write
-  // into an effect would not have worked: the toolbar reads during the same
-  // render pass and would have shown the previous values until something else
-  // re-rendered it.
-  const toolbarExtras = useMemo(
-    () => ({ toolbarExtra, agendaLength, onAgendaRangeChange }),
-    [toolbarExtra, agendaLength, onAgendaRangeChange],
-  );
+  // ─── Stable ref for toolbar extras (avoids unmount/remount) ─
+  const toolbarExtrasRef = useRef({ toolbarExtra, agendaLength, onAgendaRangeChange });
+  toolbarExtrasRef.current = { toolbarExtra, agendaLength, onAgendaRangeChange };
+
+  // Stable toolbar — identity never changes, reads latest values from ref
+  const StableToolbar = useCallback((props) => {
+    const { toolbarExtra: te, agendaLength: al, onAgendaRangeChange: oarc } = toolbarExtrasRef.current;
+    return <CustomToolbar {...props} toolbarExtra={te} agendaLength={al} onAgendaRangeChange={oarc} />;
+  }, []);
 
   const components = useMemo(() => ({
     event: currentView === 'month' ? MonthEventComponent : EventComponent,
-    toolbar: ToolbarWithExtras,
-  }), [currentView]);
+    toolbar: StableToolbar,
+  }), [currentView, StableToolbar]);
 
   const scrollToTime = useMemo(() => getScrollToTime(), []);
 
@@ -528,7 +503,6 @@ export default function CalendarView({
           font-size: 14px;
         }
       `}</style>
-      <ToolbarExtrasContext.Provider value={toolbarExtras}>
       <Calendar
         localizer={localizer}
         events={events}
@@ -554,7 +528,6 @@ export default function CalendarView({
         length={agendaLength}
         tooltipAccessor={null}
       />
-      </ToolbarExtrasContext.Provider>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { MoreHorizontal, Eye, Pencil, Trash2, RotateCcw } from 'lucide-react';
+import { MoreHorizontal, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -9,19 +9,15 @@ const statusColors = {
   filled: 'bg-blue-100 text-blue-700',
 };
 
-export default function JobPostingRow({ job, onView, onEdit, onDelete, onRepost }) {
+export default function JobPostingRow({ job, onView, onEdit, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const btnRef = useRef(null);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
 
-  // Closed and filled postings are immutable server-side — they offer Repost
-  // (clone into a fresh draft) in place of Edit.
-  const isEditable = job.status !== 'closed' && job.status !== 'filled';
-
   useEffect(() => {
     if (menuOpen && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
-      const dropdownH = 3 * 40 + 8; // approximate height of the 3-item menu
+      const dropdownH = 130; // approximate height of the 3-item menu
       const spaceBelow = window.innerHeight - rect.bottom;
       const openUpward = spaceBelow < dropdownH;
 
@@ -78,22 +74,12 @@ export default function JobPostingRow({ job, onView, onEdit, onDelete, onRepost 
               >
                 <Eye className="w-4 h-4" /> View
               </button>
-              {isEditable ? (
-                <button
-                  onClick={() => { onEdit?.(job); setMenuOpen(false); }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 cursor-pointer"
-                >
-                  <Pencil className="w-4 h-4" /> Edit
-                </button>
-              ) : (
-                <button
-                  onClick={() => { onRepost?.(job); setMenuOpen(false); }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 cursor-pointer"
-                  title="Copy this listing into a new draft you can edit and publish"
-                >
-                  <RotateCcw className="w-4 h-4" /> Repost
-                </button>
-              )}
+              <button
+                onClick={() => { onEdit?.(job); setMenuOpen(false); }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+              >
+                <Pencil className="w-4 h-4" /> Edit
+              </button>
               <button
                 onClick={() => { onDelete?.(job); setMenuOpen(false); }}
                 className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"

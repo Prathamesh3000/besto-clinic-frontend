@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Send, ChevronDown, RotateCcw } from 'lucide-react';
-import { createJob, getJob, updateJob, publishJob, repostJob, getJobDepartments, listBranches } from '../api';
+import { ArrowLeft, Save, Send, ChevronDown } from 'lucide-react';
+import { createJob, getJob, updateJob, publishJob, getJobDepartments, listBranches } from '../api';
 import JobToast from '../components/jobs/JobToast';
 
 const DEFAULT_DEPARTMENTS = [
@@ -85,12 +85,7 @@ export default function CreateJobPosting() {
 
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [reposting, setReposting] = useState(false);
   const [savedId, setSavedId] = useState(id || null);
-  /** Current lifecycle status of the loaded posting — null for an unsaved new one */
-  const [jobStatus, setJobStatus] = useState(null);
-  /** True when this draft was cloned from a closed/filled listing */
-  const [isRepost, setIsRepost] = useState(false);
   const [toast, setToast] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [deptSuggestions, setDeptSuggestions] = useState(DEFAULT_DEPARTMENTS);
@@ -150,13 +145,8 @@ export default function CreateJobPosting() {
 
   useEffect(() => {
     if (!id) return;
-    // Reposting navigates from one :id to another without remounting, so savedId
-    // has to track the route param rather than just its initial value.
-    setSavedId(id);
     getJob(id).then((r) => {
       const job = r.data;
-      setJobStatus(job.status || 'draft');
-      setIsRepost(!!job.repostedFrom);
       setForm({
         title: job.title || '',
         department: job.department || '',
@@ -237,13 +227,7 @@ export default function CreateJobPosting() {
     },
   });
 
-  /** A posting past the draft stage can only be updated — publishing it again is rejected by the API. */
-  const isLive = jobStatus !== null && jobStatus !== 'draft';
-  /** Closed and filled postings are immutable — the API rejects any update. */
-  const isReadOnly = jobStatus === 'closed' || jobStatus === 'filled';
-
   const handleSave = async () => {
-    if (isReadOnly) return null;
     if (!validate()) {
       showToast('warning', 'Missing required fields', 'Please fill in all highlighted fields before saving.');
       return null;
@@ -253,19 +237,12 @@ export default function CreateJobPosting() {
       const payload = buildPayload();
       if (savedId) {
         await updateJob(savedId, payload);
-        showToast(
-          'success',
-          isLive ? 'Changes saved' : 'Draft saved',
-          isLive
-            ? 'Your live job listing has been updated.'
-            : 'Your job listing has been saved as a draft.',
-        );
+        showToast('success', 'Draft saved', 'Your job listing has been saved as a draft.');
         return savedId;
       } else {
         const r = await createJob(payload);
         const newId = r.data._id;
         setSavedId(newId);
-        setJobStatus('draft');
         showToast('success', 'Draft saved', 'Your job listing has been saved as a draft.');
         return newId;
       }
@@ -278,7 +255,6 @@ export default function CreateJobPosting() {
   };
 
   const handlePublish = async () => {
-    if (isReadOnly) return;
     if (!validate()) {
       showToast('warning', 'Missing required fields', 'Please fill in all highlighted fields before publishing.');
       return;
@@ -296,44 +272,13 @@ export default function CreateJobPosting() {
         const payload = buildPayload();
         await updateJob(jobId, payload);
       }
-
-      if (isLive) {
-        // Already active/closed/filled — the edit above is the whole operation.
-        showToast('success', 'Changes saved', 'Your live job listing has been updated.');
-      } else {
-        await publishJob(jobId);
-        setJobStatus('active');
-        showToast('success', 'Published!', 'Your job listing is now live.');
-      }
+      await publishJob(jobId);
+      showToast('success', 'Published!', 'Your job listing is now live.');
       setTimeout(() => navigate('/clinic/jobs'), 400);
     } catch (err) {
-      showToast('error', isLive ? 'Could not save changes' : 'Could not publish listing', parseError(err));
+      showToast('error', 'Could not publish listing', parseError(err));
     } finally {
       setPublishing(false);
-    }
-  };
-
-  /**
-   * Clone a closed/filled listing into a fresh draft and continue editing that one.
-   * The original stays intact with its applicants; the draft starts with clean stats.
-   */
-  const handleRepost = async () => {
-    setReposting(true);
-    try {
-      const res = await repostJob(savedId);
-      const draftId = res.data._id;
-      showToast(
-        'success',
-        res.meta?.reused ? 'Opening existing draft' : 'Reposted as draft',
-        res.meta?.reused
-          ? 'This listing already had an unpublished repost.'
-          : 'Edit the details, then publish when ready.',
-      );
-      navigate(`/clinic/jobs/${draftId}/edit`, { replace: true });
-    } catch (err) {
-      showToast('error', 'Could not repost listing', parseError(err));
-    } finally {
-      setReposting(false);
     }
   };
 
@@ -356,50 +301,31 @@ export default function CreateJobPosting() {
           </button>
           <div>
             <h1 className="text-xl font-bold text-neutral-900">
-              {isReadOnly ? 'View Listing' : isEditing ? 'Edit Listing' : 'Create New Listing'}
+              {isEditing ? 'Edit Listing' : 'Create New Listing'}
             </h1>
-            <p className="text-sm text-neutral-500">
-              {isReadOnly
-                ? `This listing is ${jobStatus} and can no longer be changed`
-                : isRepost && jobStatus === 'draft'
-                  ? 'Repost of an earlier listing — edit anything you need, then publish'
-                  : 'Fill in the details for your job posting'}
-            </p>
+            <p className="text-sm text-neutral-500">Fill in the details for your job posting</p>
           </div>
         </div>
-        {isReadOnly && (
-          <button onClick={handleRepost} disabled={reposting} className={btnPrimary}>
-            <span className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4" /> {reposting ? 'Reposting...' : 'Repost as Draft'}
-            </span>
-          </button>
-        )}
-        <div className={`flex items-center gap-3 ${isReadOnly ? 'hidden' : ''}`}>
+        <div className="flex items-center gap-3">
           <button onClick={handleSave} disabled={saving} className={btnSecondary}>
             <span className="flex items-center gap-2">
-              <Save className="w-4 h-4" /> {saving ? 'Saving...' : isLive ? 'Save' : 'Save Draft'}
+              <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Draft'}
             </span>
           </button>
           <div className="flex items-center gap-2">
-            {!isLive && (
-              <span className="text-xs text-neutral-500">
-                {form.isFeatured ? '3 credits' : '1 credit'}
-              </span>
-            )}
+            <span className="text-xs text-neutral-500">
+              {form.isFeatured ? '3 credits' : '1 credit'}
+            </span>
             <button onClick={handlePublish} disabled={publishing || !form.title} className={btnPrimary}>
               <span className="flex items-center gap-2">
-                <Send className="w-4 h-4" />
-                {publishing
-                  ? (isLive ? 'Saving...' : 'Publishing...')
-                  : (isLive ? 'Save Changes' : 'Publish Listing')}
+                <Send className="w-4 h-4" /> {publishing ? 'Publishing...' : 'Publish Listing'}
               </span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Bento Grid — a disabled fieldset makes closed/filled listings read-only */}
-      <fieldset disabled={isReadOnly} className={`min-w-0 ${isReadOnly ? 'opacity-75' : ''}`}>
+      {/* Bento Grid */}
       <div className="grid grid-cols-12 gap-6">
         {/* Left Column */}
         <div className="col-span-12 lg:col-span-8 space-y-6">
@@ -668,7 +594,6 @@ export default function CreateJobPosting() {
           </div>
         </div>
       </div>
-      </fieldset>
     </div>
   );
 }

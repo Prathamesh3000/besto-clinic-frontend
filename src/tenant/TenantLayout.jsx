@@ -1,6 +1,6 @@
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTenantAuth } from './TenantAuthContext';
 import { getClinicSettings, listNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } from './api';
 import { initSocket, disconnectSocket } from '../lib/socket';
@@ -11,7 +11,6 @@ import { ToastProvider } from './ToastContext';
 import { DoctorIncomingCallOverlay } from './components/DoctorIncomingCallOverlay';
 import { PresenceToggle } from './components/PresenceToggle';
 import { EmergencyDock } from './components/EmergencyDock';
-import SubscriptionBanner from './components/SubscriptionBanner';
 import { ActiveCallPill } from '../lib/telemedicine/ActiveCallPill';
 import { resolveAssetUrl } from '../lib/assetUrl';
 import {
@@ -19,7 +18,7 @@ import {
   Wallet, BarChart3, Menu, ChevronLeft, ChevronDown, LogOut, Settings,
   Shield, Zap, UserCog, Activity, Video, PieChart, Layers,
   Package, ClipboardCheck, AlertTriangle, QrCode, HeartPulse, Bell, FileText, Clock, RotateCcw,
-  CalendarX2, CalendarRange, CalendarClock, Briefcase, Upload, ShoppingCart, Sparkles,
+  CalendarX2, CalendarRange, CalendarClock, Briefcase, Upload, ShoppingCart,
 } from 'lucide-react';
 
 const DEDICATED_ROLES = ['doctor', 'receptionist', 'support_staff', 'billing_officer', 'accountant', 'hr_payroll_manager', 'it_support'];
@@ -157,7 +156,6 @@ const navGroups = [
       { to: '/clinic/revenue', icon: BarChart3, label: 'Revenue', excludeRoles: DEDICATED_ROLES, perm: 'revenueReport:view' },
       { to: '/clinic/payroll', icon: Wallet, label: 'Payroll', excludeRoles: DEDICATED_ROLES, perm: 'payroll:read' },
       { to: '/clinic/insurance', icon: Shield, label: 'Insurance', excludeRoles: DEDICATED_ROLES, perm: 'insurance:read' },
-      { to: '/clinic/subscription', icon: Sparkles, label: 'Plan & Billing', excludeRoles: DEDICATED_ROLES, perm: 'subscription:read' },
     ],
   },
   // ─── Admin: System ────────────────────────────────
@@ -411,12 +409,8 @@ export default function TenantLayout() {
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* Logo zone — clicking the brand returns to the public landing page */}
-        <Link
-          to="/"
-          aria-label="Go to BestoClinic home"
-          className={`flex items-center gap-3 shrink-0 border-b border-neutral-200 transition-all duration-300 hover:bg-neutral-50 ${isExpanded ? 'px-5 py-5' : 'px-0 py-5 justify-center'}`}
-        >
+        {/* Logo zone */}
+        <div className={`flex items-center gap-3 shrink-0 border-b border-neutral-200 transition-all duration-300 ${isExpanded ? 'px-5 py-5' : 'px-0 py-5 justify-center'}`}>
           {clinicData?.logo && !logoError ? (
             <img
               src={resolveAssetUrl(clinicData.logo)}
@@ -435,7 +429,7 @@ export default function TenantLayout() {
               { receptionist: 'Reception', doctor: 'Doctor', support_staff: 'Support', billing_officer: 'Billing', accountant: 'Accounting', hr_payroll_manager: 'Human Resources', it_support: 'IT Support' }[user?.role] || 'Clinic Admin'
             }</p>
           </div>
-        </Link>
+        </div>
 
         {/* Navigation — collapsible accordion sections */}
         <nav className="flex-1 overflow-y-auto py-3 px-3">
@@ -595,20 +589,11 @@ export default function TenantLayout() {
                   <button
                     onClick={() => {
                       setProfileOpen(false);
-                      navigate('/clinic/profile');
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg transition"
-                  >
-                    <UserCog className="h-4 w-4 text-neutral-500" /> My Profile
-                  </button>
-                  <button
-                    onClick={() => {
-                      setProfileOpen(false);
                       navigate('/clinic/settings');
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg transition"
                   >
-                    <Settings className="h-4 w-4 text-neutral-500" /> Clinic Settings
+                    <Settings className="h-4 w-4 text-neutral-500" /> Settings
                   </button>
                   <button
                     onClick={handleLogout}
@@ -622,11 +607,8 @@ export default function TenantLayout() {
           </div>
         </header>
 
-        {/* Subscription lifecycle notice — expiry, suspension, renewal */}
-        <SubscriptionBanner />
-
         {/* Page content */}
-        <main data-scroll-root className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6">
           <ToastProvider>
             <ErrorBoundary>
               <Outlet />

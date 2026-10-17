@@ -32,10 +32,7 @@ import { STATUS_FILTER_CHIPS, TYPE_OPTIONS, SOURCE_OPTIONS } from '../components
 const cardCls = 'bg-white rounded-2xl border border-neutral-200 shadow-[var(--shadow-sm)]';
 const cardHover = 'hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all duration-200';
 const btnPrimary = 'px-5 py-2.5 text-sm font-semibold text-white rounded-lg bg-primary-600 hover:bg-primary-700 shadow-[var(--shadow-sm)] transition-all disabled:opacity-50';
-// max-w keeps a select from stretching to its longest option — branch names like
-// "Dental Clinic - Pimpri-Chinchwad" otherwise widen the control enough to push the
-// whole filter row onto a second line.
-const selectCls = 'px-3 py-2 border border-neutral-200 rounded-xl text-sm bg-white text-neutral-700 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all cursor-pointer max-w-[11rem] truncate';
+const selectCls = 'px-3 py-2 border border-neutral-200 rounded-xl text-sm bg-white text-neutral-700 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all cursor-pointer';
 
 const VIEWS = [
   { key: 'calendar', icon: LayoutGrid, label: 'Calendar' },
@@ -285,100 +282,85 @@ export default function Appointments() {
 
       {/* ── Toolbar Card ──────────────────────────── */}
       <div className={`${cardCls} p-4 animate-[fadeUp_0.4s_ease-out_both]`} style={{ animationDelay: '150ms' }}>
-        {/* Two full-width rows. Previously the filters were a right-hand column in
-            a justify-between split, which capped their width: the selects could not
-            all fit on one line, so the last one wrapped alone while the left half of
-            the card sat empty.
-
-            The view toggle and the status pills are too wide to share a line at any
-            realistic viewport (~700px + ~900px), so the toggle pairs with the selects
-            and the pills take a row of their own where they fit without clipping. */}
-        <div className="flex flex-col gap-3">
-          {/* Row 1 — view toggle, with the dropdown filters trailing on the right */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* View toggle. Five tabs are wider than a phone viewport, so the strip
-                scrolls internally rather than clipping "Tile" off the edge. */}
-            <div className="flex items-center gap-1 bg-neutral-100 rounded-lg p-1 shrink-0 max-w-full overflow-x-auto scrollbar-none">
-              {VIEWS.map((v) => (
-                <button
-                  key={v.key}
-                  onClick={() => setActiveView(v.key)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                    activeView === v.key
-                      ? 'bg-white text-primary-700 shadow-sm'
-                      : 'text-neutral-500 hover:text-neutral-700'
-                  }`}
-                >
-                  <v.icon className="h-3.5 w-3.5" />
-                  {v.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Dropdown filters. Rendered only when non-empty, so the row never
-                reserves space for nothing (list view with a single branch).
-
-                Left-aligned, so that when the selects wrap below the toggle they line
-                up under it. Pushing them right with ml-auto strands the wrapped row
-                against the right edge with dead space beside it. */}
-            {(activeView !== 'list' || branches.length > 1) && (
-              <div className="flex flex-wrap items-center gap-3">
-                {activeView !== 'list' && (
-                  <>
-                    <select value={filters.doctor || ''} onChange={(e) => set('doctor', e.target.value)} className={selectCls}>
-                      <option value="">All Doctors</option>
-                      {doctors.map((d) => <option key={d._id} value={d._id}>{d.name}</option>)}
-                    </select>
-                    <select value={filters.type || ''} onChange={(e) => set('type', e.target.value)} className={selectCls}>
-                      {TYPE_OPTIONS.map((t) => (
-                        <option key={t} value={t === 'all' ? '' : t}>
-                          {t === 'all' ? 'All Types' : t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                        </option>
-                      ))}
-                    </select>
-                    <select value={filters.source || ''} onChange={(e) => set('source', e.target.value)} className={selectCls}>
-                      {SOURCE_OPTIONS.map((s) => (
-                        <option key={s} value={s === 'all' ? '' : s}>
-                          {s === 'all' ? 'All Sources' : s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                )}
-
-                {branches.length > 1 && (
-                  <select value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)} className={selectCls}>
-                    <option value="">All Branches</option>
-                    {branches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
-                  </select>
-                )}
-              </div>
-            )}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          {/* View toggle */}
+          <div className="flex items-center gap-1 bg-neutral-100 rounded-lg p-1">
+            {VIEWS.map((v) => (
+              <button
+                key={v.key}
+                onClick={() => setActiveView(v.key)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  activeView === v.key
+                    ? 'bg-white text-primary-700 shadow-sm'
+                    : 'text-neutral-500 hover:text-neutral-700'
+                }`}
+              >
+                <v.icon className="h-3.5 w-3.5" />
+                {v.label}
+              </button>
+            ))}
           </div>
 
-          {/* Row 2 — status pills across the full card width. min-w-0 is what gives
-              overflow-x-auto a width to scroll within; without it the trailing chips
-              are clipped rather than scrollable on narrow screens. */}
-          {activeView !== 'list' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none min-w-0">
-              {STATUS_FILTER_CHIPS.map((s) => {
-                const isActive = (s.value === 'all' && !filters.status) || filters.status === s.value;
-                return (
-                  <button
-                    key={s.value}
-                    onClick={() => set('status', s.value === 'all' ? '' : s.value)}
-                    className={`px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all whitespace-nowrap ${
-                      isActive
-                        ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
-                        : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
+          {/* Filters */}
+          <div className="flex flex-col gap-3">
+            {/* Status filter pills — given their own full-width row. As a flex
+                item next to the selects the row had no width to scroll within,
+                so overflow-x-auto clipped the trailing chips instead. */}
+            {activeView !== 'list' && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none w-full min-w-0">
+                {STATUS_FILTER_CHIPS.map((s) => {
+                  const isActive = (s.value === 'all' && !filters.status) || filters.status === s.value;
+                  return (
+                    <button
+                      key={s.value}
+                      onClick={() => set('status', s.value === 'all' ? '' : s.value)}
+                      className={`px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all whitespace-nowrap ${
+                        isActive
+                          ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
+                          : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Dropdowns on their own row so they wrap together and stay aligned */}
+            <div className="flex items-center gap-3 flex-wrap">
+            {/* Dropdown filters for non-list views */}
+            {activeView !== 'list' && (
+              <>
+                <select value={filters.doctor || ''} onChange={(e) => set('doctor', e.target.value)} className={selectCls}>
+                  <option value="">All Doctors</option>
+                  {doctors.map((d) => <option key={d._id} value={d._id}>{d.name}</option>)}
+                </select>
+                <select value={filters.type || ''} onChange={(e) => set('type', e.target.value)} className={selectCls}>
+                  {TYPE_OPTIONS.map((t) => (
+                    <option key={t} value={t === 'all' ? '' : t}>
+                      {t === 'all' ? 'All Types' : t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                    </option>
+                  ))}
+                </select>
+                <select value={filters.source || ''} onChange={(e) => set('source', e.target.value)} className={selectCls}>
+                  {SOURCE_OPTIONS.map((s) => (
+                    <option key={s} value={s === 'all' ? '' : s}>
+                      {s === 'all' ? 'All Sources' : s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+
+            {branches.length > 1 && (
+              <select value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)} className={selectCls}>
+                <option value="">All Branches</option>
+                {branches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
+              </select>
+            )}
             </div>
-          )}
+          </div>
         </div>
       </div>
 

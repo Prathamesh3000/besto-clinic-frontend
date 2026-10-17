@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listTenants, suspendTenant, activateTenant, listPlans } from '../api';
-import { StatCard, StatusBadge, DataTable, Pagination, Spinner, EmptyState, Modal } from '../components/shared';
+import { listTenants, toggleTenantStatus, listPlans } from '../api';
+import { StatCard, StatusBadge, DataTable, Pagination, Spinner, EmptyState } from '../components/shared';
 import { Search, Building2, Users, Clock, ShieldOff, Filter, Plus } from 'lucide-react';
 import { resolveAssetUrl } from '../../lib/assetUrl';
 import { useHighlightFromUrl } from '../../hooks/useHighlightFromUrl';
@@ -87,33 +87,11 @@ export default function Tenants() {
     else { setSortKey(key); setSortDir('asc'); }
   };
 
-  // Suspend needs a reason, so it goes through a prompt; activating does not.
-  const [statusAction, setStatusAction] = useState(null); // { slug, name, suspending }
-  const [reason, setReason] = useState('');
-  const [statusBusy, setStatusBusy] = useState(false);
-  const [statusError, setStatusError] = useState(null);
-
-  const handleToggle = (slug, isActive, name) => {
-    setReason('');
-    setStatusError(null);
-    setStatusAction({ slug, name, suspending: isActive });
-  };
-
-  const confirmStatusChange = async () => {
-    if (!statusAction) return;
-    setStatusBusy(true);
-    setStatusError(null);
+  const handleToggle = async (slug, current) => {
     try {
-      if (statusAction.suspending) await suspendTenant(statusAction.slug, reason.trim());
-      else await activateTenant(statusAction.slug);
-      setStatusAction(null);
+      await toggleTenantStatus(slug, !current);
       fetchTenants();
-    } catch (err) {
-      // Previously this was swallowed, so a failing call looked like a dead toggle.
-      setStatusError(err.message || 'Could not update the clinic status.');
-    } finally {
-      setStatusBusy(false);
-    }
+    } catch { /* silent */ }
   };
 
   const selectClasses = "px-3 py-2 border border-neutral-300/60 rounded-lg text-sm bg-white text-neutral-900/70 focus:border-primary-300 focus:ring-2 focus:ring-primary-400/20 outline-none transition-all cursor-pointer";
@@ -181,8 +159,7 @@ export default function Tenants() {
       label: 'Active',
       render: (r) => (
         <button
-          onClick={(e) => { e.stopPropagation(); handleToggle(r.slug, r.isActive, r.name); }}
-          title={r.isActive ? 'Suspend this clinic' : 'Activate this clinic'}
+          onClick={(e) => { e.stopPropagation(); handleToggle(r.slug, r.isActive); }}
           className={`relative w-10 h-[22px] rounded-full transition-colors duration-200 ${r.isActive ? 'bg-emerald-500' : 'bg-neutral-400'}`}
         >
           <span className={`absolute top-[3px] left-[3px] w-4 h-4 bg-white rounded-full transition-transform duration-200 shadow-sm ${r.isActive ? 'translate-x-[18px]' : ''}`} />
@@ -288,60 +265,6 @@ export default function Tenants() {
           </>
         )}
       </div>
-
-      <Modal
-        open={!!statusAction}
-        onClose={() => (statusBusy ? null : setStatusAction(null))}
-        title={statusAction?.suspending ? 'Suspend clinic' : 'Activate clinic'}
-      >
-        {statusAction?.suspending ? (
-          <>
-            <p className="text-sm text-neutral-600">
-              <strong>{statusAction.name}</strong> will lose access immediately — every
-              staff member is blocked from all clinic routes until it is reactivated.
-            </p>
-            <label className="block mt-4 text-xs font-medium text-neutral-500">
-              Reason (required)
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              maxLength={500}
-              placeholder="e.g. Non-payment of invoice #1042"
-              className="mt-1 w-full px-3 py-2 border border-neutral-300/60 rounded-lg text-sm outline-none focus:border-primary-300 focus:ring-2 focus:ring-primary-400/20"
-            />
-          </>
-        ) : (
-          <p className="text-sm text-neutral-600">
-            Restore access for <strong>{statusAction?.name}</strong>? The clinic must
-            already have a SuperAdmin assigned, or activation is rejected.
-          </p>
-        )}
-
-        {statusError && (
-          <p className="mt-3 text-sm text-red-600">{statusError}</p>
-        )}
-
-        <div className="flex justify-end gap-2 mt-5">
-          <button
-            onClick={() => setStatusAction(null)}
-            disabled={statusBusy}
-            className="px-4 py-2 text-sm font-medium text-neutral-700 rounded-lg border border-neutral-300/60 hover:bg-neutral-50 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={confirmStatusChange}
-            disabled={statusBusy || (statusAction?.suspending && !reason.trim())}
-            className={`px-4 py-2 text-sm font-semibold text-white rounded-lg disabled:opacity-50 ${
-              statusAction?.suspending ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'
-            }`}
-          >
-            {statusBusy ? 'Working…' : statusAction?.suspending ? 'Suspend' : 'Activate'}
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }

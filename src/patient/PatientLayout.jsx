@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSafeTenantAuth, useSafePatientAuth } from '../hooks/useSafeAuth';
 import { initSocket, disconnectSocket } from '../lib/socket';
 import NotificationBell from '../components/NotificationBell';
-import { resolvePatientNotificationLink } from '../lib/notificationLink';
 import { GlobalSearchOverlay, GlobalSearchTrigger, useGlobalSearch } from '../components/GlobalSearch';
 import { getPatientSearchConfig } from './globalSearchConfig';
 import { IncomingCallOverlay } from '../lib/telemedicine/IncomingCallOverlay';
@@ -166,15 +165,10 @@ export default function PatientLayout() {
   );
   const search = useGlobalSearch(patientSearchConfig);
 
-  /* ── Auth guard ──
-     The signed-out screen is built here but returned at the bottom, after every
-     hook has run. Returning early from this point left the eight hooks below it
-     unreachable, so the hook count changed whenever hasToken flipped and React
-     threw "Rendered more hooks than during the previous render". */
+  /* ── Auth guard ── */
   const hasToken = !!localStorage.getItem('tenant_token');
-  const signedOut = !hasToken || user?.role === 'clinic_admin';
-
-  const signedOutScreen = (
+  if (!hasToken || user?.role === 'clinic_admin') {
+    return (
       <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50 flex flex-col items-center justify-center px-4 gap-8 relative overflow-hidden">
         <div className="absolute top-16 left-16 w-72 h-72 rounded-full bg-primary-100/30 blur-3xl pointer-events-none" />
         <div className="absolute bottom-16 right-16 w-96 h-96 rounded-full bg-secondary-100/20 blur-3xl pointer-events-none" />
@@ -214,20 +208,17 @@ export default function PatientLayout() {
           </Link>
         </div>
       </div>
-  );
+    );
+  }
 
-  /* ── Side effects ──
-     These now run on every render, including signed-out ones, so the two with
-     real side effects are neutralised rather than skipped — a socket must not be
-     opened for a visitor with no token. */
+  /* ── Side effects ── */
   useEffect(() => {
-    if (signedOut) return undefined;
     initSocket();
     return () => disconnectSocket();
-  }, [signedOut]);
+  }, []);
 
   // Global telemedicine bridge: feeds callStore from socket events.
-  useCallBridge({ currentUserId: user?.id, enabled: !signedOut });
+  useCallBridge({ currentUserId: user?.id });
 
   const notifApi = useMemo(
     () => ({
@@ -278,10 +269,6 @@ export default function PatientLayout() {
     );
     return m?.label || 'Patient Portal';
   }, [location.pathname]);
-
-  // Safe here: every hook above has already run, so the count is stable in both
-  // states and React can reconcile a signed-in → signed-out flip without a remount.
-  if (signedOut) return signedOutScreen;
 
   /* ═══ RENDER ═══ */
   // h-[100dvh] overrides the h-screen fallback: on mobile browsers 100vh includes
@@ -402,9 +389,9 @@ export default function PatientLayout() {
           ))}
         </nav>
 
-        {/* Bottom: clinic branding — links back to the public landing page */}
+        {/* Bottom: clinic branding */}
         <div className="px-5 py-4 border-t border-neutral-100">
-          <Link to="/" aria-label="Go to BestoClinic home" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+          <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-bold text-[10px] shadow-sm">
               B
             </div>
@@ -414,7 +401,7 @@ export default function PatientLayout() {
               </p>
               <p className="text-[9px] text-neutral-300">Patient Portal</p>
             </div>
-          </Link>
+          </div>
         </div>
       </aside>
 
@@ -474,7 +461,6 @@ export default function PatientLayout() {
             <NotificationBell
               apiModule={notifApi}
               viewAllPath="/patient/notifications"
-              resolveLink={resolvePatientNotificationLink}
             />
 
             {/* User avatar + menu */}
@@ -521,7 +507,7 @@ export default function PatientLayout() {
         </header>
 
         {/* Page content */}
-        <main data-scroll-root className="flex-1 overflow-y-auto p-4 md:p-6 pb-24 md:pb-6 print:p-0 print:pb-0 print:overflow-visible">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-24 md:pb-6 print:p-0 print:pb-0 print:overflow-visible">
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>

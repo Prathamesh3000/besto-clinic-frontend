@@ -119,48 +119,16 @@ function splitIntoBullets(text) {
 }
 
 /**
- * Turn any HTML in a legacy description into readable plain text.
- * Block-level tags become line breaks so paragraphs and list items survive;
- * everything else is dropped and the common entities are decoded.
- */
-function stripMarkup(text) {
-  return text
-    .replace(/<\s*(br|\/p|\/div|\/li|\/h[1-6]|\/tr)\s*\/?\s*>/gi, '\n')
-    .replace(/<\s*li[^>]*>/gi, '\n• ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-/**
  * Parse plain-text job description into structured JSX.
  * Detects section headers (inline or line-based), renders content as indented bullet points.
  */
 function formatJobDescription(text) {
   if (!text) return null;
 
-  // Descriptions are rendered as TEXT, never as HTML.
-  //
-  // This used to detect markup and hand it straight to dangerouslySetInnerHTML.
-  // Job descriptions are author-supplied and this page is public and
-  // unauthenticated, so anyone able to post a job could run script in every
-  // visitor's browser — including signed-in staff, whose session token lives in
-  // localStorage. There is no sanitiser in the project, and the parser below
-  // renders headers and bullets perfectly well without one.
-  //
-  // If rich text is ever genuinely required, sanitise with an allowlist
-  // (DOMPurify) at render time — do not reinstate raw injection.
-  //
-  // Older postings were authored as HTML. Strip the tags so they read as clean
-  // prose instead of showing raw markup. This is cosmetic, not a security
-  // control: everything below renders through JSX, which escapes text anyway.
-  text = stripMarkup(text);
+  // Already HTML → render as-is
+  if (/<[a-z][\s\S]*>/i.test(text)) {
+    return <div className="prose prose-sm max-w-none text-neutral-700" dangerouslySetInnerHTML={{ __html: text }} />;
+  }
 
   const headers = findSectionHeaders(text);
 

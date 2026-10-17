@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { usePlatformAuth } from '../AuthContext';
 import { Shield, Eye, EyeOff, Lock, ArrowRight, BarChart3, Building2, Settings } from 'lucide-react';
@@ -70,7 +70,7 @@ export default function PlatformLogin() {
         <div className="relative flex flex-col justify-between p-12 xl:p-16 w-full">
           {/* Logo */}
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }}>
-            <Link to="/" aria-label="Go to BestoClinic home" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <div className="inline-flex items-center gap-3">
               <img src="/platform_admin/logo/Besto Clinic Logo.svg" alt="BestoClinic" className="w-10 h-10" />
               <div>
                 <span className="text-xl font-bold font-display text-white">BestoClinic</span>
@@ -78,7 +78,7 @@ export default function PlatformLogin() {
                   Admin
                 </span>
               </div>
-            </Link>
+            </div>
           </motion.div>
 
           {/* Center content */}

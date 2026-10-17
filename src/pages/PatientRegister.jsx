@@ -9,7 +9,6 @@ import {
   tenantRegister, resolveClinicCode, platformRegister, connectToClinic, lookupEmail,
 } from '../tenant/api';
 import SEO from '../components/common/SEO';
-import { calculateAge, MINIMUM_SELF_REGISTRATION_AGE } from '../utils/age';
 
 const VALUE_PROPS = [
   { icon: CalendarDays, title: 'Book Appointments', desc: 'Schedule visits with your preferred doctors' },
@@ -47,7 +46,6 @@ export default function PatientRegister() {
     phone: searchParams.get('phone') || '',
     password: '',
     confirmPassword: '',
-    dateOfBirth: '',
   });
   const [showPw, setShowPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
@@ -131,14 +129,6 @@ export default function PatientRegister() {
     if (!form.phone.trim() || form.phone.replace(/\D/g, '').length < 10) e.phone = 'Valid phone number required (min 10 digits)';
     if (!form.password || form.password.length < 8) e.password = 'Password must be at least 8 characters';
     if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match';
-    // Under-18s cannot hold their own login — a guardian adds them as a dependent.
-    // The API enforces this as well; this is only to explain it before submitting.
-    if (!form.dateOfBirth) {
-      e.dateOfBirth = 'Date of birth is required';
-    } else if (calculateAge(form.dateOfBirth) < MINIMUM_SELF_REGISTRATION_AGE) {
-      e.dateOfBirth = `You must be at least ${MINIMUM_SELF_REGISTRATION_AGE} to create your own account. `
-        + 'Ask a parent or guardian to create an account and add you as a dependent.';
-    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -158,7 +148,6 @@ export default function PatientRegister() {
         phone: form.phone.trim(),
         password: form.password,
         role,
-        dateOfBirth: form.dateOfBirth,
       };
 
       let res;
@@ -289,7 +278,7 @@ export default function PatientRegister() {
           />
 
           <div className="relative flex flex-col justify-between p-12 xl:p-16 w-full">
-            <Link to="/" aria-label="Go to BestoClinic home" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <div className="inline-flex items-center gap-3">
               <img src="/platform_admin/logo/Besto Clinic Logo with name.svg" alt="BestoClinic" className="w-10 h-10" />
               <div>
                 <span className="text-xl font-bold font-display text-white">BestoClinic</span>
@@ -297,7 +286,7 @@ export default function PatientRegister() {
                   Patient
                 </span>
               </div>
-            </Link>
+            </div>
 
             <div className="flex-1 flex flex-col justify-center max-w-md">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 backdrop-blur-sm text-xs font-medium text-emerald-200 border border-white/8 mb-6 w-fit">
@@ -531,18 +520,6 @@ export default function PatientRegister() {
                       <label className="block text-sm font-medium text-neutral-900/70 mb-1.5">Phone</label>
                       <input type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} className={inputClass(!!errors.phone)} placeholder="+91 9876543210" />
                       {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone}</p>}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-900/70 mb-1.5">Date of Birth</label>
-                      <input
-                        type="date"
-                        value={form.dateOfBirth}
-                        onChange={(e) => set('dateOfBirth', e.target.value)}
-                        max={new Date().toISOString().slice(0, 10)}
-                        className={inputClass(!!errors.dateOfBirth)}
-                      />
-                      {errors.dateOfBirth && <p className="text-xs text-red-600 mt-1">{errors.dateOfBirth}</p>}
                     </div>
 
                     <div>
