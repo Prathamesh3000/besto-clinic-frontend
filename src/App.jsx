@@ -22,6 +22,8 @@ import PlatformLayout from './platform/PlatformLayout';
 const PlatformLogin = lazy(() => import('./platform/pages/PlatformLogin'));
 const Dashboard = lazy(() => import('./platform/pages/Dashboard'));
 const Tenants = lazy(() => import('./platform/pages/Tenants'));
+const TenantCreate = lazy(() => import('./platform/pages/TenantCreate'));
+const PlatformMyProfile = lazy(() => import('./platform/pages/MyProfile'));
 const TenantDetail = lazy(() => import('./platform/pages/TenantDetail'));
 const Plans = lazy(() => import('./platform/pages/Plans'));
 const Promotions = lazy(() => import('./platform/pages/Promotions'));
@@ -35,6 +37,7 @@ const PlatformAnalytics = lazy(() => import('./platform/pages/PlatformAnalytics'
 const SystemMonitoring = lazy(() => import('./platform/pages/SystemMonitoring'));
 const DentalScanAnalytics = lazy(() => import('./platform/pages/DentalScanAnalytics'));
 const JobPortalAnalytics = lazy(() => import('./platform/pages/JobPortalAnalytics'));
+const ContactMessages = lazy(() => import('./platform/pages/ContactMessages'));
 
 import PlatformProtectedRoute from './platform/ProtectedRoute';
 import { PlatformAuthProvider } from './platform/AuthContext';
@@ -77,6 +80,7 @@ const ComplianceDashboard = lazy(() => import('./tenant/pages/ComplianceDashboar
 const InventoryManagement = lazy(() => import('./tenant/pages/InventoryManagement'));
 const BranchMonitor = lazy(() => import('./tenant/pages/BranchMonitor'));
 const ClinicQRCode = lazy(() => import('./tenant/pages/QRCode'));
+const MyProfile = lazy(() => import('./tenant/pages/MyProfile'));
 const ClinicSettings = lazy(() => import('./tenant/pages/ClinicSettings'));
 const Subscription = lazy(() => import('./tenant/pages/Subscription'));
 const BookingPolicySettings = lazy(() => import('./tenant/pages/BookingPolicySettings'));
@@ -230,7 +234,10 @@ export default function App() {
           {/* Protected platform routes */}
           <Route element={<PlatformProtectedRoute><PlatformLayout /></PlatformProtectedRoute>}>
             <Route index element={<Dashboard />} />
+            <Route path="profile" element={<PlatformMyProfile />} />
             <Route path="tenants" element={<Tenants />} />
+            {/* Must precede tenants/:slug, or "new" is read as a tenant slug. */}
+            <Route path="tenants/new" element={<TenantCreate />} />
             <Route path="tenants/:slug" element={<TenantDetail />} />
             <Route path="plans" element={<Plans />} />
             <Route path="promotions" element={<Promotions />} />
@@ -244,6 +251,7 @@ export default function App() {
             <Route path="dental-scan-analytics" element={<DentalScanAnalytics />} />
             <Route path="job-portal" element={<JobPortalAnalytics />} />
             <Route path="monitoring" element={<SystemMonitoring />} />
+            <Route path="contact-messages" element={<ContactMessages />} />
           </Route>
         </Route>
 
@@ -323,6 +331,7 @@ export default function App() {
             <Route path="analytics" element={<PermissionRoute requiredPermissions={['clinicAnalytics:view']}><AnalyticsDashboard /></PermissionRoute>} />
             <Route path="branch-monitor" element={<PermissionRoute requiredPermissions={['branch:read']}><BranchMonitor /></PermissionRoute>} />
             <Route path="qr-code" element={<ClinicQRCode />} />
+            <Route path="profile" element={<MyProfile />} />
             <Route path="settings" element={<PermissionRoute requiredPermissions={['clinic:update']}><ClinicSettings /></PermissionRoute>} />
             <Route path="subscription" element={<PermissionRoute requiredPermissions={['subscription:read']}><Subscription /></PermissionRoute>} />
             <Route path="booking-policy" element={<PermissionRoute requiredPermissions={['clinic:update']}><BookingPolicySettings /></PermissionRoute>} />

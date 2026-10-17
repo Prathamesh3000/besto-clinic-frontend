@@ -211,6 +211,9 @@ export const applyReferralCode = (slug, data) =>
 
 // ─── Platform Users ────────────────────────────
 export const listPlatformUsers = () => request('/platform/users');
+/** Update your own platform-owner name or email. */
+export const updateMyPlatformProfile = (data) =>
+  request('/platform/users/me', { method: 'PUT', body: data });
 export const createPlatformUser = (data) =>
   request('/platform/users', { method: 'POST', body: data });
 
@@ -289,3 +292,14 @@ export const resetApiMetrics = () =>
 // ─── Global Search ──────────────────────────────────────────
 export const globalSearch = (q, signal) =>
   request(`/global-search/platform?q=${encodeURIComponent(q)}&limit=5`, { signal });
+
+// ─── Contact Messages (landing page form) ──────────────
+export const listContactMessages = (params) => {
+  const qs = new URLSearchParams(params).toString();
+  return request(`/contact${qs ? `?${qs}` : ''}`);
+};
+export const getContactMessage = (id) => request(`/contact/${id}`);
+export const markContactMessageRead = (id, isRead = true) =>
+  request(`/contact/${id}/read`, { method: 'PATCH', body: { isRead } });
+export const deleteContactMessage = (id) =>
+  request(`/contact/${id}`, { method: 'DELETE' });

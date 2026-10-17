@@ -4,6 +4,8 @@ import {
   MapPin, ClipboardList, Clock, Pill, HeartPulse, CheckCircle2, XCircle,
   AlertTriangle, Bell, BellOff, Eye, Upload, UserCheck, UserPlus,
 } from 'lucide-react';
+import PatientTreatmentHistory from '../components/PatientTreatmentHistory';
+import { useTenantAuth } from '../TenantAuthContext';
 import {
   Modal, DataTable, EmptyState, Pagination, Spinner, ErrorAlert, ConfirmDialog, TabBar,
 } from '../../platform/components/shared';
@@ -93,6 +95,7 @@ function getAvatarColor(name) {
 
 const DETAIL_TABS = [
   { key: 'info', label: 'Info' },
+  { key: 'treatment', label: 'Treatment History' },
   { key: 'prescriptions', label: 'Prescriptions' },
   { key: 'compliance', label: 'Compliance' },
 ];
@@ -135,6 +138,11 @@ export default function PatientManagement() {
 
   // ─── Detail modal state ───────────────────────
   const [detailOpen, setDetailOpen] = useState(false);
+  // Recording treatment is a clinical write, so it follows the same permission
+  // as any other clinical record rather than being inferred from the role.
+  const { hasPermission } = useTenantAuth();
+  const canRecordTreatment = hasPermission('record:create');
+
   const [detailPatient, setDetailPatient] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailTab, setDetailTab] = useState('info');
@@ -798,6 +806,14 @@ export default function PatientManagement() {
                   </div>
                 ))}
               </div>
+            )}
+
+            {/* Treatment history tab */}
+            {detailTab === 'treatment' && (
+              <PatientTreatmentHistory
+                patientId={detailPatient._id || detailPatient.id}
+                canCreate={canRecordTreatment}
+              />
             )}
 
             {/* Prescriptions tab */}

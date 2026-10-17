@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Building2, CreditCard, Tag,
   ToggleLeft, Users, ChevronLeft, LogOut, Menu,
   DollarSign, BarChart3, Wrench, Search, Bell, Activity,
-  ChevronDown, Settings, User, Monitor, ScanLine, Briefcase,
+  ChevronDown, Settings, User, Monitor, ScanLine, Briefcase, Mail,
 } from 'lucide-react';
 
 const navGroups = [
@@ -23,6 +23,7 @@ const navGroups = [
     items: [
       { to: '/platform/tenants', icon: Building2, label: 'Tenants' },
       { to: '/platform/plans', icon: CreditCard, label: 'Plans' },
+      { to: '/platform/contact-messages', icon: Mail, label: 'Contact Messages' },
       { to: '/platform/custom-plan-builder', icon: Wrench, label: 'Plan Builder' },
     ],
   },
@@ -257,11 +258,11 @@ export default function PlatformLayout() {
                     <p className="text-xs text-neutral-900/40 truncate">{user?.email}</p>
                   </div>
                   <div className="py-1">
-                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900/70 hover:bg-neutral-100 transition-colors">
-                      <User className="h-4 w-4" /> Profile
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900/70 hover:bg-neutral-100 transition-colors">
-                      <Settings className="h-4 w-4" /> Settings
+                    <button
+                      onClick={() => { setProfileOpen(false); navigate('/platform/profile'); }}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-900/70 hover:bg-neutral-100 transition-colors"
+                    >
+                      <User className="h-4 w-4" /> My Profile
                     </button>
                   </div>
                   <div className="border-t border-neutral-300/40 pt-1">

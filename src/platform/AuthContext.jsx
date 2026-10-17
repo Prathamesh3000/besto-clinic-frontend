@@ -49,8 +49,18 @@ export function PlatformAuthProvider({ children }) {
     setUser(null);
   };
 
+  /** Merge fresh fields of the signed-in platform user into context + storage. */
+  const updateUser = (fields) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const merged = { ...prev, ...fields };
+      localStorage.setItem('platform_user', JSON.stringify(merged));
+      return merged;
+    });
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUser, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

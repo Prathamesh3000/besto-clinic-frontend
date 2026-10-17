@@ -283,6 +283,36 @@ export const getSubscription = () => request('/subscriptions');
 /** Current user with a freshly resolved permission list. */
 export const getMe = () => request('/auth/me');
 
+/* ── Treatment plans ─────────────────────────────────
+ * A plan is a course of treatment spanning several visits; a sitting is one
+ * visit within it. The timeline call returns both, plus visits that belong to
+ * no plan, which is what the Treatment History tab renders.
+ */
+export const listTreatmentPlans = (params) => request(`/treatment-plans${qs(params)}`);
+export const getTreatmentPlan = (id) => request(`/treatment-plans/${id}`);
+export const createTreatmentPlan = (data) => request('/treatment-plans', { method: 'POST', body: data });
+export const updateTreatmentPlan = (id, data) => request(`/treatment-plans/${id}`, { method: 'PUT', body: data });
+export const changeTreatmentPlanStatus = (id, data) => request(`/treatment-plans/${id}/status`, { method: 'PUT', body: data });
+export const addTreatmentPlanAddendum = (id, data) => request(`/treatment-plans/${id}/addenda`, { method: 'POST', body: data });
+export const deleteTreatmentPlan = (id) => request(`/treatment-plans/${id}`, { method: 'DELETE' });
+
+/** Everything recorded for one patient: plans, sittings, misses, complaints. */
+export const getPatientTreatmentHistory = (patientId) => request(`/treatment-plans/patient/${patientId}`);
+
+export const addSitting = (planId, data) => request(`/treatment-plans/${planId}/sittings`, { method: 'POST', body: data });
+/** Mark a sitting finished, or reopen one. Separate from locking. */
+export const setSittingCompletion = (sittingId, data) =>
+  request(`/treatment-plans/sittings/${sittingId}/completion`, { method: 'PUT', body: data });
+export const lockSitting = (sittingId) => request(`/treatment-plans/sittings/${sittingId}/lock`, { method: 'PUT' });
+export const addSittingAddendum = (sittingId, data) => request(`/treatment-plans/sittings/${sittingId}/addenda`, { method: 'POST', body: data });
+export const recordComplaint = (sittingId, data) => request(`/treatment-plans/sittings/${sittingId}/complaints`, { method: 'POST', body: data });
+export const resolveComplaint = (sittingId, complaintId, data) =>
+  request(`/treatment-plans/sittings/${sittingId}/complaints/${complaintId}/resolve`, { method: 'PUT', body: data });
+
+/** Update your own name, email or phone. Self-service: the server takes the
+ *  user id from the token, so this can only ever edit the signed-in account. */
+export const updateMyProfile = (data) => request('/auth/me', { method: 'PUT', body: data });
+
 export const getSubscriptionOverview = () => request('/subscriptions/overview');
 /** Server-computed price for a prospective plan/cycle/add-on selection. */
 export const getSubscriptionQuote = (data) =>

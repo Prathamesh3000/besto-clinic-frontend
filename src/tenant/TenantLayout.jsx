@@ -595,11 +595,20 @@ export default function TenantLayout() {
                   <button
                     onClick={() => {
                       setProfileOpen(false);
+                      navigate('/clinic/profile');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg transition"
+                  >
+                    <UserCog className="h-4 w-4 text-neutral-500" /> My Profile
+                  </button>
+                  <button
+                    onClick={() => {
+                      setProfileOpen(false);
                       navigate('/clinic/settings');
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg transition"
                   >
-                    <Settings className="h-4 w-4 text-neutral-500" /> Settings
+                    <Settings className="h-4 w-4 text-neutral-500" /> Clinic Settings
                   </button>
                   <button
                     onClick={handleLogout}

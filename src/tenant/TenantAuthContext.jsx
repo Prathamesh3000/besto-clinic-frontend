@@ -166,6 +166,17 @@ export function TenantAuthProvider({ children }) {
     });
   }, []);
 
+  /** Merge fresh fields of the signed-in user into context + storage, so the
+   *  header stops showing a stale name the moment the profile is saved. */
+  const updateUser = useCallback((fields) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const merged = normalizeUser({ ...prev, ...fields }, prev.tenantSlug);
+      localStorage.setItem('tenant_user', JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem('tenant_token');
     localStorage.removeItem('tenant_refresh_token');
@@ -186,10 +197,10 @@ export function TenantAuthProvider({ children }) {
   const tenantSlug = user?.tenantSlug || localStorage.getItem('tenant_slug') || '';
 
   const value = useMemo(() => ({
-    user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic,
+    user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic, updateUser,
     tenantSlug, isAuthenticated: !!user,
     hasPermission, hasAnyPermission, hasAllPermissions,
-  }), [user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic, tenantSlug, hasPermission, hasAnyPermission, hasAllPermissions]);
+  }), [user, clinic, permissions, loading, login, loginByClinicId, lookupEmail, logout, updateClinic, updateUser, tenantSlug, hasPermission, hasAnyPermission, hasAllPermissions]);
 
   return (
     <TenantAuthContext.Provider value={value}>
