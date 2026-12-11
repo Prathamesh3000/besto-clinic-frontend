@@ -174,6 +174,7 @@ export default function Subscription() {
               addOns,
             });
             setData(res.data.overview);
+            window.dispatchEvent(new Event('subscription-changed'));
             clearSelection();
             setToast({
               type: 'success',
@@ -248,9 +249,9 @@ export default function Subscription() {
       </div>
 
       {/* ── Lifecycle banner ── */}
-      {(state.needsRenewal || state.expiringSoon || state.isSuspended) && (
+      {(state.needsRenewal || state.expiringSoon || state.isSuspended || state.isReadOnly) && (
         <div className={`rounded-2xl border px-5 py-4 flex items-start gap-3 ${
-          state.isSuspended || state.needsRenewal
+          state.isSuspended || state.needsRenewal || state.isReadOnly
             ? 'bg-red-50 border-red-200 text-red-800'
             : 'bg-amber-50 border-amber-200 text-amber-800'
         }`}>
@@ -259,12 +260,16 @@ export default function Subscription() {
             <p className="text-sm font-semibold">
               {state.isSuspended
                 ? 'Your subscription is suspended'
-                : state.needsRenewal
+                : state.isReadOnly
+                  ? 'Your free trial has ended — the clinic is read-only'
+                  : state.needsRenewal
                   ? 'Your subscription has expired'
                   : `Your ${state.isTrial ? 'trial' : 'plan'} ends in ${state.daysRemaining} day${state.daysRemaining === 1 ? '' : 's'}`}
             </p>
             <p className="text-sm mt-0.5 opacity-90">
-              {state.needsRenewal || state.isSuspended
+              {state.isReadOnly
+                ? `You can view your data, but changes are disabled. Upgrade ${Number.isFinite(state.graceDaysRemaining) ? `within ${state.graceDaysRemaining} day${state.graceDaysRemaining === 1 ? '' : 's'}` : 'soon'} to keep your data and keep working.`
+                : state.needsRenewal || state.isSuspended
                 ? 'Paid features are unavailable until you renew. Choose a plan below to restore them.'
                 : `Renews on ${fmtDate(state.expiresAt)}. Renew early to add time to your current period.`}
             </p>
